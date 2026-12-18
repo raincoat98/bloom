@@ -54,7 +54,7 @@ export default function NotificationSettings() {
   };
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-primary-100/70 bg-white/90 p-4 shadow-petal backdrop-blur-sm dark:border-stone-800 dark:bg-stone-900/90 sm:p-6">
+    <section className="paper">
       <div className="flex items-center justify-between gap-3 sm:gap-4">
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <div
@@ -65,7 +65,7 @@ export default function NotificationSettings() {
             }`}
           >
             {isSubscribed ? (
-              <BellRing className="h-5 w-5 animate-bounce-subtle" />
+              <BellRing className="h-5 w-5" />
             ) : (
               <Bell className="h-5 w-5" />
             )}

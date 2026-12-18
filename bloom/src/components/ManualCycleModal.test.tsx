@@ -1,3 +1,4 @@
+import { format } from 'date-fns';
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -84,7 +85,7 @@ describe('ManualCycleModal', () => {
   });
 
   it('shows duplicate warning when a date already exists for a new entry', () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = format(new Date(), 'yyyy-MM-dd');
     const html = renderToString(
       createElement(ManualCycleModal, {
         isOpen: true,

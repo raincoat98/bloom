@@ -1,3 +1,4 @@
+import { format } from 'date-fns';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { ApiError, cycleApi } from '../lib/api';
@@ -34,7 +35,7 @@ export interface CycleState {
   loadFromHistory: (id: string) => void;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => format(new Date(), 'yyyy-MM-dd');
 
 const createId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto

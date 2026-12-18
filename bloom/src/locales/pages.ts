@@ -55,7 +55,7 @@ const pages: Record<string, [string, string, string]> = {
   '기록이 1건 있어요. 생리 시작일을 1건 더 추가하시면 실제 기록 간격과 이전 주기, 평균 주기를 자동으로 계산해 드려요.': ['You have one record. Add another period start date to calculate the interval, previous cycle, and average cycle.', '記録は1件です。生理開始日をもう1件追加すると、間隔・前回の周期・平均周期を自動計算します。', '目前有 1 条记录。再添加一个月经开始日期，即可自动计算间隔、上个周期和平均周期。'],
   '현재 설정 주기: {days}일 (생리 시작 당일부터 1일차로 카운트됩니다)': ['Current cycle: {days} days (the period start date counts as day 1)', '現在の設定周期: {days}日（生理開始日を1日目として数えます）', '当前设置周期：{days} 天（月经开始当天计为第1天）'],
   '아직 저장된 기록이 없어요': ['No records saved yet', '保存された記録はまだありません', '还没有保存的记录'],
-  '메인 화면에서 「계산하기」를 누르거나, 여기서 과거 기록을 직접 추가할 수 있어요.': ['Tap Calculate on the home screen or add a past record here.', 'ホーム画面の「計算する」を押すか、ここで過去の記録を追加できます。', '点击主页上的“计算”，或在此手动添加过去的记录。'],
+  '오늘 화면에서 계산하고 기록하거나, 여기서 과거 기록을 직접 추가할 수 있어요.': ['Calculate and save on Today, or add a past record here.', '「今日」で計算して記録するか、ここで過去の記録を追加できます。', '在“今天”页面计算并记录，或在此手动添加过去的记录。'],
   '첫 기록 직접 추가하기': ['Add your first record', '最初の記録を追加', '添加第一条记录'],
   '{date} 시작': ['Started {date}', '{date}開始', '{date} 开始'],
   '이전 주기와 {days}일 간격': ['{days} days since previous cycle', '前回の周期から{days}日', '距上个周期 {days} 天'],

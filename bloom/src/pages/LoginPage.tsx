@@ -48,7 +48,8 @@ export default function LoginPage() {
 
   return (
     <section className="mx-auto w-full max-w-md">
-      <div className="relative z-30 rounded-3xl bg-white/90 p-6 shadow-petal ring-1 ring-primary-100/70 backdrop-blur dark:bg-stone-900/90 dark:ring-stone-800 dark:shadow-none sm:p-8">
+      <div className="paper">
+        <img src="/bloom.svg" width="120" height="105" alt="" className="mx-auto mb-4" />
         <div className="mb-6 flex rounded-full bg-primary-50/80 p-1 text-sm font-medium dark:bg-stone-800">
           <button
             type="button"

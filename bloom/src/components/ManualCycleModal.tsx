@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
+import { format } from 'date-fns';
 import { createPortal } from 'react-dom';
 import { AlertCircle, CalendarPlus, Pencil, X } from 'lucide-react';
 import type { CycleHistoryEntry } from '../store/cycleStore';
@@ -20,19 +21,23 @@ export interface ManualCycleModalProps {
 }
 
 
-export default function ManualCycleModal({
-  isOpen,
+export default function ManualCycleModal({ isOpen, ...props }: ManualCycleModalProps) {
+  if (!isOpen) return null;
+  return <CycleEditor key={props.initialEntry?.id} {...props} />;
+}
+
+function CycleEditor({
   onClose,
   initialEntry,
   defaultCycleLength = 28,
   defaultPeriodLength = 5,
   existingDates = [],
   onSubmit,
-}: ManualCycleModalProps) {
+}: Omit<ManualCycleModalProps, 'isOpen'>) {
   const { t } = useI18n();
   const isEdit = Boolean(initialEntry);
 
-  const [date, setDate] = useState<string>(() => initialEntry?.lastPeriodDate ?? new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState<string>(() => initialEntry?.lastPeriodDate ?? format(new Date(), 'yyyy-MM-dd'));
   const [cycleLength, setCycleLength] = useState<number>(
     () => initialEntry?.cycleLength ?? defaultCycleLength,
   );
@@ -40,18 +45,8 @@ export default function ManualCycleModal({
     () => initialEntry?.periodLength ?? defaultPeriodLength,
   );
 
-  // 모달이 열리거나 대상 entry 가 변경될 때 폼 상태 동기화
-  useEffect(() => {
-    if (isOpen) {
-      setDate(initialEntry?.lastPeriodDate ?? new Date().toISOString().slice(0, 10));
-      setCycleLength(initialEntry?.cycleLength ?? defaultCycleLength);
-      setPeriodLength(initialEntry?.periodLength ?? defaultPeriodLength);
-    }
-  }, [isOpen, initialEntry, defaultCycleLength, defaultPeriodLength]);
-
   // ESC 키 닫기 및 스크롤 고정
   useEffect(() => {
-    if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -65,9 +60,7 @@ export default function ManualCycleModal({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+  }, [onClose]);
 
   const isDuplicateDate =
     existingDates.includes(date) &&
@@ -150,13 +143,13 @@ export default function ManualCycleModal({
               </label>
               <button
                 type="button"
-                onClick={() => setDate(new Date().toISOString().slice(0, 10))}
+                onClick={() => setDate(format(new Date(), 'yyyy-MM-dd'))}
                 className="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-semibold text-primary-700 transition hover:bg-primary-100/80 active:scale-95 dark:bg-primary-950/80 dark:text-primary-300"
               >
                 {t('오늘로 설정')}
               </button>
             </div>
-            <DatePopover value={date} onChange={setDate} />
+            <DatePopover id="manual-date" value={date} onChange={setDate} />
             <p className="mt-1 text-[11px] text-gray-400 dark:text-stone-500">
               {t('해당 날짜가 생리 시작 당일(1일차)로 등록됩니다.')}
             </p>

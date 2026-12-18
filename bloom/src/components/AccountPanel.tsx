@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronDown, LogIn, LogOut, Settings, UserRound } from 'lucide-react';
+import { ChevronDown, LogOut, Settings, UserRound } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useNotificationStore } from '../store/notificationStore';
 import { useI18n } from '../i18n';
@@ -23,19 +23,19 @@ export default function AccountPanel() {
         {location.pathname !== '/settings' && (
           <Link
             to="/settings"
-            className="group flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-gray-700 shadow-petal ring-1 ring-primary-100/70 backdrop-blur transition hover:bg-white hover:text-primary-800 dark:bg-stone-900/85 dark:text-stone-300 dark:ring-stone-800 dark:hover:bg-stone-800 dark:hover:text-white active:scale-[0.98]"
+            className="grid h-11 w-11 place-items-center rounded-full text-gray-600 hover:bg-primary-50 hover:text-primary-700 dark:text-stone-300 dark:hover:bg-stone-800"
             aria-label={t('설정')}
             title={t('설정')}
           >
-            <Settings className="h-4 w-4" />
+            <Settings size={21} />
           </Link>
         )}
         <Link
           to="/login"
-          className="group flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 text-xs font-semibold text-primary-700 shadow-petal ring-1 ring-primary-100/70 backdrop-blur transition hover:bg-white hover:text-primary-800 dark:bg-stone-900/85 dark:text-primary-400 dark:ring-stone-800 dark:hover:bg-stone-800 dark:hover:text-primary-300 active:scale-[0.98]"
+          className="flex h-10 items-center gap-1.5 rounded-full bg-primary-50 px-3 text-sm font-bold text-primary-700 transition hover:bg-primary-100 dark:bg-stone-800 dark:text-primary-300 dark:hover:bg-stone-700 sm:px-4"
           aria-label={t('로그인')}
         >
-          <LogIn className="h-3.5 w-3.5" />
+          <UserRound size={17} />
           <span>{t('로그인')}</span>
         </Link>
       </div>

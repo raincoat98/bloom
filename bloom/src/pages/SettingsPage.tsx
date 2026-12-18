@@ -48,7 +48,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       {/* 1. 계정 정보 영역 */}
-      <section className="overflow-hidden rounded-3xl border border-primary-100/70 bg-white/90 p-4 shadow-petal backdrop-blur-sm dark:border-stone-800 dark:bg-stone-900/90 sm:p-6">
+      <section className="paper">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary-100/80 text-primary-700 ring-1 ring-primary-200 dark:bg-stone-800 dark:text-primary-300 dark:ring-stone-700 sm:h-12 sm:w-12">
@@ -90,7 +90,7 @@ export default function SettingsPage() {
       </section>
 
       {/* 2. 화면 모드 (다크 모드) 설정 영역 */}
-      <section className="overflow-hidden rounded-3xl border border-primary-100/70 bg-white/90 p-4 shadow-petal backdrop-blur-sm dark:border-stone-800 dark:bg-stone-900/90 sm:p-6">
+      <section className="paper">
         <div className="flex items-start gap-3 sm:items-center">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary-100/80 text-primary-700 ring-1 ring-primary-200/50 dark:bg-stone-800 dark:text-primary-300 dark:ring-stone-700 sm:h-11 sm:w-11">
             <Moon className="h-5 w-5" />
@@ -160,7 +160,7 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <section className="rounded-3xl border border-primary-100/70 bg-white/90 p-4 shadow-petal dark:border-stone-800 dark:bg-stone-900/90 sm:p-6">
+      <section className="paper">
         <h2 className="font-display text-base font-bold text-gray-900 dark:text-white sm:text-lg">{t('언어')}</h2>
         <p className="mt-1 text-sm text-gray-600 dark:text-stone-400">{t('표시 언어를 선택하세요.')}</p>
         <select aria-label={t('언어')} value={language} onChange={(event) => setLanguage(event.target.value as Language)} className="mt-4 rounded-xl border border-primary-200 bg-white px-4 py-2 text-sm text-gray-900 dark:border-stone-700 dark:bg-stone-800 dark:text-white">
@@ -174,7 +174,7 @@ export default function SettingsPage() {
       {user ? (
         <NotificationSettings />
       ) : (
-        <section className="overflow-hidden rounded-3xl border border-primary-100/70 bg-gradient-to-br from-white via-primary-50/20 to-rose-50/30 p-4 shadow-petal backdrop-blur-sm dark:border-stone-800 dark:from-stone-900 dark:via-stone-900/90 dark:to-stone-850 sm:p-8">
+        <section className="paper">
           <div className="max-w-xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-100/80 px-3 py-1 text-xs font-semibold text-primary-700 dark:bg-primary-950/80 dark:text-primary-300 dark:ring-1 dark:ring-primary-800/60">
               <ShieldCheck className="h-3.5 w-3.5" />
@@ -225,7 +225,8 @@ export default function SettingsPage() {
       )}
 
       {/* 3. 앱 정보 및 안내 */}
-      <section className="rounded-3xl border border-stone-100 bg-white/70 p-4 text-xs text-gray-500 shadow-petal dark:border-stone-800 dark:bg-stone-900/70 dark:text-stone-400 sm:p-5">
+      <section className="text-center text-sm text-gray-500 dark:text-stone-400">
+        <img src="/favicon.svg" width="56" height="56" alt="" className="mx-auto mb-2" />
         <h3 className="font-semibold text-gray-700 dark:text-stone-200">{t('Bloom 주기 다이어리')}</h3>
         <p className="mt-1">
           {t('나의 리듬을 부드럽게 따라가는 주기 다이어리 웹 앱입니다.')}

@@ -67,14 +67,10 @@ export default function AboutPage() {
 
   return (
     <div className="space-y-10">
-      {/* 1. 히어로 섹션 */}
-      <section className="relative overflow-hidden rounded-3xl border border-primary-100/70 bg-gradient-to-br from-white via-primary-50/25 to-rose-50/30 p-6 shadow-petal backdrop-blur-sm dark:border-stone-800 dark:from-stone-900 dark:via-stone-900/95 dark:to-stone-850 sm:p-10">
-        <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-2 rounded-full bg-primary-100/80 px-3.5 py-1 text-xs font-semibold text-primary-700 ring-1 ring-primary-200/60 dark:bg-primary-950/80 dark:text-primary-300 dark:ring-primary-800/60">
-            <span>🌸</span>
-            <span>{t('Bloom 서비스 소개')}</span>
-          </div>
-
+      <section className="rounded-3xl bg-primary-100 p-6 dark:bg-stone-850 sm:p-10">
+        <div>
+          <img src="/bloom.svg" width="190" height="166" alt="" className="mx-auto w-32 sm:float-right sm:ml-3 sm:w-44" />
+          <span className="sr-only">{t('Bloom 서비스 소개')}</span>
           <h2 className="mt-4 font-display text-2xl font-bold tracking-tight text-gray-900 break-keep dark:text-white sm:text-3xl lg:text-4xl">
             {t('설치도, 가입도 필요 없이')}
             <br />
@@ -140,7 +136,7 @@ export default function AboutPage() {
 
         <div className="grid gap-6 sm:grid-cols-2">
           {/* 기능 1: 주기 예측 & 캘린더 */}
-          <article className="flex flex-col justify-between rounded-3xl border border-primary-100/70 bg-white/90 p-6 shadow-petal backdrop-blur-sm dark:border-stone-800 dark:bg-stone-900/90 sm:p-7">
+          <article className="paper flex flex-col justify-between">
             <div>
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 ring-1 ring-primary-100 dark:bg-primary-950/60 dark:text-primary-400 dark:ring-primary-900">
                 <Calendar className="h-5 w-5" />
@@ -166,7 +162,7 @@ export default function AboutPage() {
           </article>
 
           {/* 기능 2: 이모지 증상 일기 */}
-          <article className="flex flex-col justify-between rounded-3xl border border-primary-100/70 bg-white/90 p-6 shadow-petal backdrop-blur-sm dark:border-stone-800 dark:bg-stone-900/90 sm:p-7">
+          <article className="paper flex flex-col justify-between">
             <div>
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 ring-1 ring-rose-100 dark:bg-rose-950/60 dark:text-rose-400 dark:ring-rose-900">
                 <Heart className="h-5 w-5" />
@@ -192,9 +188,9 @@ export default function AboutPage() {
           </article>
 
           {/* 기능 3: 시기별 맞춤 케어 가이드 */}
-          <article className="flex flex-col justify-between rounded-3xl border border-primary-100/70 bg-white/90 p-6 shadow-petal backdrop-blur-sm dark:border-stone-800 dark:bg-stone-900/90 sm:p-7">
+          <article className="paper flex flex-col justify-between">
             <div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 ring-1 ring-accent-100 dark:bg-emerald-950/60 dark:text-accent-400 dark:ring-emerald-900">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
                 <Sparkles className="h-5 w-5" />
               </div>
               <h4 className="mt-5 font-display text-base font-bold text-gray-900 break-keep dark:text-white sm:text-lg">
@@ -205,13 +201,13 @@ export default function AboutPage() {
               </p>
             </div>
             <div className="mt-6 flex items-center gap-2 border-t border-gray-100 pt-4 text-xs text-gray-500 dark:border-stone-800 dark:text-stone-400">
-              <span className="font-medium text-accent-700 dark:text-accent-400">{t('맞춤 조언')}</span>
+              <span className="font-medium text-emerald-700 dark:text-emerald-400">{t('맞춤 조언')}</span>
               <span>{t('· 추천 음식, 영양소, 파트너 팁')}</span>
             </div>
           </article>
 
           {/* 기능 4: 사전 리마인더 알림 */}
-          <article className="flex flex-col justify-between rounded-3xl border border-primary-100/70 bg-white/90 p-6 shadow-petal backdrop-blur-sm dark:border-stone-800 dark:bg-stone-900/90 sm:p-7">
+          <article className="paper flex flex-col justify-between">
             <div>
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-1 ring-amber-100 dark:bg-amber-950/60 dark:text-amber-400 dark:ring-amber-900">
                 <Bell className="h-5 w-5" />
@@ -232,7 +228,7 @@ export default function AboutPage() {
       </section>
 
       {/* 3. 편안하게 쓸 수 있는 이유 */}
-      <section className="rounded-3xl border border-primary-100/70 bg-white/90 p-6 shadow-petal backdrop-blur-sm dark:border-stone-800 dark:bg-stone-900/90 sm:p-8">
+      <section className="paper">
         <h3 className="font-display text-xl font-bold text-gray-900 break-keep dark:text-white sm:text-2xl">
           {t('Bloom을 마음 편히 쓸 수 있는 이유')}
         </h3>
@@ -280,7 +276,7 @@ export default function AboutPage() {
       </section>
 
       {/* 4. 자주 묻는 질문 (FAQ) */}
-      <section className="rounded-3xl border border-primary-100/70 bg-white/90 p-6 shadow-petal backdrop-blur-sm dark:border-stone-800 dark:bg-stone-900/90 sm:p-8">
+      <section className="paper">
         <h3 className="font-display text-xl font-bold text-gray-900 break-keep dark:text-white sm:text-2xl">
           {t('자주 묻는 질문')}
         </h3>
@@ -320,7 +316,7 @@ export default function AboutPage() {
       </section>
 
       {/* 5. 시작하기 하단 배너 & 면책 고지 */}
-      <section className="relative overflow-hidden rounded-3xl border border-primary-100/70 bg-gradient-to-r from-primary-500 to-rose-500 p-6 text-white shadow-bloom sm:p-8">
+      <section className="rounded-3xl bg-primary-700 p-6 text-white sm:p-8">
         <div className="relative z-10 max-w-xl">
           <h3 className="font-display text-xl font-bold break-keep sm:text-2xl">
             {t('오늘 나의 리듬을 부드럽게 기록해 보세요 🌸')}

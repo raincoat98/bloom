@@ -35,10 +35,10 @@ export default function SymptomTracker() {
   };
 
   return (
-    <section className="relative z-20 rounded-3xl bg-white/90 p-6 shadow-petal ring-1 ring-primary-100/70 backdrop-blur dark:bg-stone-900/90 dark:ring-stone-800 dark:shadow-none">
+    <section className="paper relative z-30">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="font-display text-lg font-semibold text-primary-700 dark:text-primary-400">
+          <h2 className="text-xl font-extrabold">
             {t('컨디션 기록')}
           </h2>
           <p className="mt-1 text-xs text-gray-400 dark:text-stone-500">
@@ -69,9 +69,9 @@ export default function SymptomTracker() {
 
       <div className="mt-4 max-w-sm">
         <div className="mb-1 flex items-center justify-between">
-          <span className="text-sm font-medium text-gray-700 dark:text-stone-200">
+          <label htmlFor="symptom-date" className="text-sm font-medium text-gray-700 dark:text-stone-200">
             {t('기록 날짜')}
-          </span>
+          </label>
           {!isToday && (
             <button
               type="button"
@@ -82,7 +82,7 @@ export default function SymptomTracker() {
             </button>
           )}
         </div>
-        <DatePopover value={logDate} onChange={setLogDate} />
+        <DatePopover id="symptom-date" value={logDate} onChange={setLogDate} />
       </div>
 
       {/* 증상 섹션 */}

@@ -53,10 +53,10 @@ export default function SymptomsPage() {
     <>
       <SymptomTracker />
 
-      <section className="relative z-20 mt-6 rounded-3xl bg-white/80 p-6 shadow-petal ring-1 ring-primary-100/70 backdrop-blur dark:bg-stone-900/90 dark:ring-stone-800 dark:shadow-none">
+      <section className="paper relative z-20 mt-5">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="font-display text-lg font-semibold text-primary-700 dark:text-primary-400">
+            <h2 className="text-xl font-extrabold">
               {t('최근 증상')}
             </h2>
             <p className="mt-1 text-xs text-gray-400 dark:text-stone-500">
@@ -69,7 +69,8 @@ export default function SymptomsPage() {
         </div>
 
         {recentSymptoms.length === 0 ? (
-          <div className="mt-4 rounded-2xl border border-dashed border-primary-200/70 bg-primary-50/40 px-4 py-8 text-center dark:border-stone-800 dark:bg-stone-850/50">
+          <div className="mt-4 px-4 py-6 text-center">
+            <img src="/favicon.svg" width="60" height="60" alt="" className="mx-auto mb-3" />
             <p className="text-sm font-medium text-primary-700 dark:text-primary-400">
               {t('아직 기록한 증상이 없어요')}
             </p>
