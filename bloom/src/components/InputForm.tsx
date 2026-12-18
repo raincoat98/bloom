@@ -1,25 +1,33 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
-import { Check, Minus, Plus, RotateCcw } from 'lucide-react';
+import { Check, Minus, Plus, RotateCcw, X } from 'lucide-react';
 import { useCycleStore } from '../store/cycleStore';
 import { calculateCycleStats } from '../utils/cycle';
 import { useI18n } from '../i18n';
 import DatePopover from './DatePopover';
+import SheetDialog from './SheetDialog';
 
-export default function InputForm() {
+interface InputFormProps {
+  onFinish?: (message?: string) => void;
+}
+
+export default function InputForm({ onFinish }: InputFormProps) {
   const { t } = useI18n();
   const {
     lastPeriodDate, cycleLength, periodLength, history,
     setLastPeriodDate, setCycleLength, setPeriodLength, addToHistory,
   } = useCycleStore();
   const stats = useMemo(() => calculateCycleStats(history), [history]);
+  const [dateDraft, setDateDraft] = useState<string>();
+  const date = dateDraft ?? lastPeriodDate;
+  const selectDate = onFinish ? setDateDraft : setLastPeriodDate;
   const [cycleDraft, setCycleDraft] = useState<number>();
   const [periodDraft, setPeriodDraft] = useState<number>();
   const cycle = cycleDraft ?? cycleLength;
   const period = periodDraft ?? periodLength;
-  const changed = cycle !== cycleLength || period !== periodLength;
+  const changed = date !== lastPeriodDate || cycle !== cycleLength || period !== periodLength;
   const [notice, setNotice] = useState('');
-  const resetDialog = useRef<HTMLDialogElement>(null);
+  const [resetting, setResetting] = useState(false);
 
   useEffect(() => {
     if (!notice) return;
@@ -28,6 +36,7 @@ export default function InputForm() {
   }, [notice]);
 
   function cancelDraft() {
+    setDateDraft(undefined);
     setCycleDraft(undefined);
     setPeriodDraft(undefined);
   }
@@ -39,30 +48,46 @@ export default function InputForm() {
     setNotice('평균 주기 설정이 저장되었어요');
   }
 
-  function save() {
+  function save(record: boolean) {
+    if (date !== lastPeriodDate) setLastPeriodDate(date);
     if (changed) applyLengths(cycle, period);
-    addToHistory();
-    setNotice('이력에 저장되었어요');
+    if (record) addToHistory();
+    const message = record ? '이력에 저장되었어요' : '주기 설정을 적용했어요';
+    if (onFinish) onFinish(message);
+    else setNotice(message);
+  }
+
+  function reset() {
+    if (onFinish) {
+      setCycleDraft(28);
+      setPeriodDraft(5);
+    } else {
+      applyLengths(28, 5);
+    }
+    setResetting(false);
   }
 
   const average = stats.roundedAverageInterval;
   const saved = notice === '이력에 저장되었어요' && !changed;
   return (
-    <section id="cycle-input" tabIndex={-1} className="paper cycle-input" aria-labelledby="cycle-title">
+    <section id="cycle-input" tabIndex={-1} className={onFinish ? 'cycle-input' : 'paper cycle-input'} aria-labelledby="cycle-title">
       <div className="flex items-center justify-between gap-2">
         <h2 id="cycle-title">{t('생리 주기 계산기')}</h2>
-        <button type="button" className="reset-link" onClick={() => resetDialog.current?.showModal()}>
+        <button type="button" className="reset-link ml-auto" onClick={() => setResetting(true)}>
           <RotateCcw size={14} aria-hidden="true" />{t('초기화')}
         </button>
+        {onFinish && (
+          <button type="button" className="sheet-close" onClick={() => onFinish()} aria-label={t('닫기')}><X size={20} /></button>
+        )}
       </div>
       <div className="date-control">
         <div className="flex items-center justify-between gap-2">
           <label htmlFor="period-start">{t('마지막 생리 시작일')}</label>
-          <button type="button" className="text-link" onClick={() => setLastPeriodDate(format(new Date(), 'yyyy-MM-dd'))}>
+          <button type="button" className="text-link" onClick={() => selectDate(format(new Date(), 'yyyy-MM-dd'))}>
             {t('오늘로 설정')}
           </button>
         </div>
-        <DatePopover id="period-start" value={lastPeriodDate} onChange={setLastPeriodDate} />
+        <DatePopover id="period-start" value={date} onChange={selectDate} />
       </div>
       <div className="length-controls">
         <DayStepper label={t('평균 주기')} value={cycle} min={21} max={40} onChange={setCycleDraft}
@@ -78,26 +103,35 @@ export default function InputForm() {
           </button>
         </div>
       )}
-      {changed && (
+      {changed && !onFinish && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button type="button" className="reset-link" onClick={cancelDraft}>{t('취소')}</button>
           <button type="button" className="text-link" onClick={() => applyLengths(cycle, period)}>{t('평균 설정 저장')}</button>
         </div>
       )}
-      <button type="button" className="save-cycle" onClick={save}>
-        {saved ? <Check size={19} /> : <Plus size={19} />}
-        {saved ? t(notice) : t('계산하고 기록하기')}
-      </button>
+      <div className="cycle-actions">
+        {onFinish && changed && (
+          <button type="button" className="apply-cycle" onClick={() => save(false)}>{t('기록 없이 적용')}</button>
+        )}
+        <button type="button" className="save-cycle" onClick={() => save(true)}>
+          {saved ? <Check size={19} /> : <Plus size={19} />}
+          {saved ? t(notice) : t('계산하고 기록하기')}
+        </button>
+      </div>
       <div role="status" className={saved || !notice ? 'sr-only' : 'text-center text-sm'}>{t(notice)}</div>
-      <dialog ref={resetDialog} aria-labelledby="reset-title" className="paper reset-dialog">
-        <h2 id="reset-title">{t('기본값으로 초기화할까요?')}</h2>
-        <p>{t('평균 주기 길이 {cycle}, 생리 기간 {period}로 다시 설정됩니다.', { cycle: t('{count}일', { count: 28 }), period: t('{count}일', { count: 5 }) })}</p>
-        <p>{t('기존에 저장된 주기 이력은 삭제되지 않아요.')}</p>
-        <form method="dialog" className="mt-5 grid grid-cols-2 gap-3">
-          <button type="submit" className="rounded-xl bg-gray-100 text-sm font-bold dark:bg-stone-700">{t('취소')}</button>
-          <button type="submit" className="save-cycle" onClick={() => applyLengths(28, 5)}>{t('초기화하기')}</button>
-        </form>
-      </dialog>
+      {resetting && (
+        <SheetDialog labelledBy="reset-title" onDismiss={() => setResetting(false)}>
+          <div className="reset-dialog">
+            <h2 id="reset-title">{t('기본값으로 초기화할까요?')}</h2>
+            <p>{t('평균 주기 길이 {cycle}, 생리 기간 {period}로 다시 설정됩니다.', { cycle: t('{count}일', { count: 28 }), period: t('{count}일', { count: 5 }) })}</p>
+            <p>{t('기존에 저장된 주기 이력은 삭제되지 않아요.')}</p>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <button type="button" onClick={() => setResetting(false)} className="rounded-xl bg-gray-100 text-sm font-bold dark:bg-stone-700">{t('취소')}</button>
+              <button type="button" className="save-cycle" onClick={reset}>{t('초기화하기')}</button>
+            </div>
+          </div>
+        </SheetDialog>
+      )}
     </section>
   );
 }

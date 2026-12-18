@@ -7,9 +7,10 @@ import { useCycleStore } from '../store/cycleStore';
 
 const locales = { en: enUS, ja, ko, zh: zhCN };
 
-export default function ResultCard({ prediction, cycleLength }: {
+export default function ResultCard({ prediction, cycleLength, onEdit }: {
   prediction: CyclePrediction;
   cycleLength: number;
+  onEdit?: () => void;
 }) {
   const { t, language } = useI18n();
   const startingToday = useCycleStore((state) =>
@@ -32,7 +33,13 @@ export default function ResultCard({ prediction, cycleLength }: {
       <div className="forecast-status">
         <span>{startingToday ? t('오늘 시작 기준') : notStartedYet ? t('시작 전') : t(currentPhase)}</span>
         {!notStartedYet && <b>{t('주기 {day}일째', { day: cycleDay })} / {t('{count}일', { count: cycleLength })}</b>}
-        <a href="#period-start"><PencilLine size={15} aria-hidden="true" />{t('주기 수정')}</a>
+        {onEdit ? (
+          <button type="button" aria-haspopup="dialog" onClick={onEdit}>
+            <PencilLine size={16} aria-hidden="true" />{t('주기 수정')}
+          </button>
+        ) : (
+          <a href="#period-start"><PencilLine size={15} aria-hidden="true" />{t('주기 수정')}</a>
+        )}
       </div>
     </section>
   );

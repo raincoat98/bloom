@@ -5,6 +5,8 @@ import { format } from 'date-fns';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { parseLocalDate } from '../utils/cycle';
 import { useI18n } from '../i18n';
+import { useMobile } from '../hooks/useMobile';
+import SheetDialog from './SheetDialog';
 
 interface DatePopoverProps {
   id: string;
@@ -12,53 +14,80 @@ interface DatePopoverProps {
   onChange: (date: string) => void;
 }
 
+const locales = { en: enUS, ja, ko, zh: zhCN };
+
 export default function DatePopover({ id, value, onChange }: DatePopoverProps) {
   const { t, language } = useI18n();
-  const locale = language === 'en' ? enUS : language === 'ja' ? ja : language === 'zh' ? zhCN : ko;
-  const [open, setOpen] = useState(false);
+  const locale = locales[language];
+  const mobile = useMobile();
+  const [open, setOpen] = useState<'popover' | 'dialog' | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
-
+  const trigger = useRef<HTMLButtonElement>(null);
   const selected = value ? parseLocalDate(value) : undefined;
-  const [viewMonth, setViewMonth] = useState<Date>(() => selected ?? new Date());
+  const dialog = mobile || open === 'dialog';
 
   useEffect(() => {
-    if (!open) return;
-    function handleClick(e: MouseEvent) {
-      if (
-        wrapperRef.current &&
-        !wrapperRef.current.contains(e.target as Node)
-      ) {
-        setOpen(false);
+    if (!open || dialog) return;
+    function handleClick(event: PointerEvent) {
+      if (!wrapperRef.current?.contains(event.target as Node)) setOpen(null);
+    }
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(null);
+        trigger.current?.focus();
       }
     }
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        setOpen(false);
-        document.getElementById(id)?.focus();
-      }
-    }
-    document.addEventListener('mousedown', handleClick);
+    document.addEventListener('pointerdown', handleClick);
     document.addEventListener('keydown', handleKey);
     return () => {
-      document.removeEventListener('mousedown', handleClick);
+      document.removeEventListener('pointerdown', handleClick);
       document.removeEventListener('keydown', handleKey);
     };
-  }, [open, id]);
+  }, [open, dialog]);
+
+  function close() {
+    setOpen(null);
+    if (!dialog) trigger.current?.focus();
+  }
+
+  function select(date: Date) {
+    onChange(format(date, 'yyyy-MM-dd'));
+    close();
+  }
+
+  const calendar = open && (
+    <>
+      <DayPicker
+        mode="single"
+        required
+        autoFocus={!dialog}
+        defaultMonth={selected}
+        selected={selected}
+        onSelect={select}
+        locale={locale}
+        showOutsideDays
+        className="bloom-calendar"
+      />
+      <div className="date-actions">
+        <button type="button" className="text-link" onClick={() => select(new Date())}>{t('오늘로 선택')}</button>
+        <button type="button" className="reset-link" onClick={close}>{t('닫기')}</button>
+      </div>
+    </>
+  );
 
   return (
     <div ref={wrapperRef} className="relative">
       <button
+        ref={trigger}
         type="button"
-        onClick={() => {
-          if (!open) {
-            setViewMonth(selected ?? new Date());
-          }
-          setOpen((v) => !v);
+        onClick={(event) => {
+          const useDialog = mobile || event.currentTarget.closest('dialog');
+          setOpen(open ? null : useDialog ? 'dialog' : 'popover');
         }}
         id={id}
         className="date-trigger"
-        aria-expanded={open}
+        aria-expanded={!!open}
+        aria-haspopup={dialog ? 'dialog' : undefined}
       >
         <span>
           {selected
@@ -67,50 +96,16 @@ export default function DatePopover({ id, value, onChange }: DatePopoverProps) {
         </span>
         <CalendarIcon size={19} aria-hidden="true" />
       </button>
-
-      {open && (
+      {open && (dialog ? (
+        <SheetDialog labelledBy={`${id}-title`} onDismiss={close}>
+          <h3 className="sr-only" id={`${id}-title`}>{t('날짜 선택')}</h3>
+          {calendar}
+        </SheetDialog>
+      ) : (
         <div className="date-popover absolute left-0 top-full z-50 mt-2 rounded-2xl shadow-bloom">
-          <DayPicker
-            mode="single"
-            autoFocus
-            month={viewMonth}
-            onMonthChange={setViewMonth}
-            selected={selected}
-            onSelect={(date) => {
-              if (date) {
-                onChange(format(date, 'yyyy-MM-dd'));
-                setOpen(false);
-                document.getElementById(id)?.focus();
-              }
-            }}
-            locale={locale}
-            showOutsideDays
-            className="bloom-calendar"
-          />
-          <div className="mt-3 flex items-center justify-between border-t border-gray-100 dark:border-stone-800 pt-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                const todayDate = new Date();
-                onChange(format(todayDate, 'yyyy-MM-dd'));
-                setViewMonth(todayDate);
-                setOpen(false);
-              }}
-              className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700 transition hover:bg-primary-100 active:scale-95 dark:bg-primary-950/80 dark:text-primary-300 dark:ring-1 dark:ring-primary-800/60 dark:hover:bg-primary-900"
-            >
-              {t('오늘로 선택')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="rounded-full px-2.5 py-1 text-xs font-medium text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-200"
-            >
-              {t('닫기')}
-            </button>
-          </div>
+          {calendar}
         </div>
-      )}
+      ))}
     </div>
   );
 }
-
