@@ -36,6 +36,8 @@
   --lift: 0 4px 24px rgb(106 49 73 / 5%);
   --gap: 1.5rem;
   --inset: 1.75rem;
+  --tab-offset: 0px;
+  --scrim: rgb(33 18 30 / 48%);
 }
 html.dark {
   color-scheme: dark;
@@ -82,6 +84,7 @@ html:is([lang="ja"], [lang="zh-CN"]) .break-keep { word-break: normal; overflow-
 .brand { justify-self: start; gap: .45rem; }
 .dark .brand h1 img { filter: brightness(1.55) saturate(.7); }
 .site-header nav { gap: 2rem; }
+.site-header nav .settings-tab { display: none; }
 .site-header nav a {
   position: relative;
   justify-content: center;
@@ -199,17 +202,79 @@ main.shell:not(:has(.diary)) { max-width: 52rem; }
 }
 .save-cycle:hover { background: theme(colors.primary.600); }
 .save-cycle:active, .stepper button:not(:disabled):active { transform: scale(.98); }
-.reset-dialog { margin: auto; color: var(--ink); width: min(24rem,100% - 2rem); }
-.reset-dialog::backdrop { background: rgb(33 18 30 / 48%); }
+.cycle-actions { display: grid; }
+.apply-cycle { color: var(--berry); font-size: .875rem; font-weight: 700; }
+.history-options { display: none; }
+.app-toast {
+  position: fixed;
+  z-index: 50;
+  bottom: calc(var(--tab-offset) + 1rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .75rem 1.125rem;
+  border-radius: 1.5rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: .875rem;
+  font-weight: 650;
+  pointer-events: none;
+}
+
+html:has(.sheet-dialog[open]) { overflow-y: hidden; }
+.sheet-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(28rem, 100% - 2rem);
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overflow: hidden;
+  border: none;
+  border-radius: 1.5rem;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  font-weight: 400;
+  font-size: 1rem;
+}
+.sheet-dialog[open] { display: flex; flex-direction: column; }
+.sheet-dialog::backdrop { background: var(--scrim); }
+.sheet-grip { display: none; }
+.sheet-content { padding: 1.5rem; overflow-y: auto; overscroll-behavior: contain; }
+.sheet-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--muted);
+  border-radius: 50%;
+}
+.sheet-close:hover, .apply-cycle:hover { background: var(--hover); }
+:where(.sheet-content) :is(button, a) { min-height: 2.75rem; }
+.sheet-content :is(.text-link, .reset-link) { min-height: 2.75rem; }
+.sheet-actions button { font-size: .9375rem; }
+.cycle-editor .stepper { width: auto; min-height: 2.875rem; }
+.cycle-editor .stepper output { min-width: 4rem; text-align: center; }
+.cycle-editor label { font-size: .875rem; }
+.cycle-editor p { color: var(--muted); font-size: .8125rem; }
+.date-actions { margin-top: .5rem; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; }
+.date-actions button { padding-inline: .75rem; font-size: .875rem; min-height: 2.75rem; }
 .reset-dialog p { font-size: .875rem; color: var(--muted); margin-top: .75rem; }
 
 .bloom-slider {
   appearance: none;
   width: 100%;
-  height: 8px;
+  display: block;
+  height: 2.75rem;
   touch-action: pan-y;
-  border-radius: 99px;
-  background: linear-gradient(to right, var(--berry) var(--fill), var(--rule) var(--fill));
+  background: linear-gradient(to right, var(--berry) var(--fill), var(--rule) var(--fill)) center / 100% .375rem no-repeat;
   cursor: pointer;
 }
 .bloom-slider::-webkit-slider-thumb {
@@ -298,6 +363,18 @@ main.shell:not(:has(.diary)) { max-width: 52rem; }
 .calculation-note p { margin-top: .45rem; }
 .calculation-note summary:hover { color: var(--berry); }
 .care { grid-area: guide; }
+.sheet-dialog .bloom-calendar {
+  --rdp-day-height: 2.75rem;
+  --rdp-nav-height: 2.75rem;
+  --rdp-nav_button-height: 2.75rem;
+  --rdp-nav_button-width: 2.75rem;
+}
+.sheet-dialog .rdp-day_button { width: min(100%, 2.75rem); aspect-ratio: auto; border-radius: .875rem; }
+
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
 
 @media (max-width: 62rem) {
   :root { --inset: 1.25rem; --gap: 1rem; }
@@ -309,19 +386,140 @@ main.shell:not(:has(.diary)) { max-width: 52rem; }
   .schedule button { font-size: .875rem; gap: .5rem; }
 }
 @media (max-width: 52rem) {
-  .shell { max-width: 36rem; }
-  .diary { grid-template-columns: minmax(0,1fr); grid-template-areas: 'forecast' 'calendar' 'input' 'guide'; grid-template-rows: auto; }
-  .header-inner { grid-template-columns: 1fr auto; padding-top: .625rem; row-gap: .25rem; }
-  .header-inner nav { grid-row: 2; grid-column: 1 / -1; justify-content: space-around; gap: .5rem; }
-  .site-header nav a { min-height: 3rem; flex: 1; font-size: .875rem; padding: 0; gap: .375rem; white-space: nowrap; }
-  .site-header nav svg { width: 1.0625rem; }
+  :root {
+    --tab-height: 4rem;
+    --tab-offset: calc(var(--tab-height) + env(safe-area-inset-bottom));
+    --gutter: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    scroll-padding-bottom: calc(var(--tab-offset) + 1rem);
+  }
+  .app-shell { padding-bottom: var(--tab-offset); }
+  .shell, main.shell:not(:has(.diary)) { max-width: 36rem; width: calc(100% - 2 * var(--gutter)); }
+  .diary { grid-template-columns: minmax(0,1fr); grid-template-areas: 'forecast' 'calendar' 'guide'; grid-template-rows: auto; }
+  .site-header { padding-top: env(safe-area-inset-top); }
+  .header-inner { grid-template-columns: 1fr auto; min-height: 3.75rem; }
+  .site-footer .desktop-settings, .history-inline { display: none; }
+  .history-options { display: flex; }
+  .header-inner button[aria-expanded] { min-width: 2.75rem; min-height: 2.75rem; justify-content: center; }
+  .header-inner nav {
+    position: fixed;
+    inset: auto 0 0;
+    height: var(--tab-offset);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: var(--paper);
+    border-top: 1px solid var(--rule);
+    justify-content: center;
+    gap: 0;
+  }
+  .site-header nav .settings-tab { display: flex; }
+  .site-header nav a {
+    flex: 1;
+    flex-direction: column;
+    max-width: 9rem;
+    min-height: 0;
+    height: 100%;
+    padding: 0;
+    gap: .2rem;
+    font-size: .75rem;
+    white-space: nowrap;
+    outline-offset: -4px;
+  }
+  .site-header nav svg { width: 1.375rem; height: 1.375rem; }
+  .site-header nav a.active { font-weight: 850; }
+  .site-header nav a.active svg { stroke-width: 2.4; }
+  .site-header nav a.active::after { inset: -1px auto auto; width: 2.5rem; border-radius: 0 0 3px 3px; }
+  .site-header nav a:active { background: var(--hover); }
+  .site-footer a { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .brand > img { width: 2.25rem; }
   .brand h1 img { width: 5.625rem; }
   main.shell { padding-block: 1rem; }
-  .forecast { padding-block: 1.5rem 1rem; min-height: 13.5rem; }
-  .forecast-copy { padding-bottom: 1.125rem; }
-  .forecast-status { padding-top: .75rem; }
-  .mascot { top: 3%; height: 68%; }
+  .forecast { padding-block: 1.25rem .625rem; min-height: 0; }
+  .forecast-copy { padding-bottom: 1rem; }
+  .forecast-status { padding-top: .5rem; }
+  .forecast-status button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35rem;
+    margin-left: auto;
+    padding-inline: .5rem;
+    min-height: 2.75rem;
+    border-radius: .875rem;
+    font-size: .875rem;
+    font-weight: 750;
+    color: var(--petal-ink);
+  }
+  .forecast-status button:is(:active, :hover) { background: var(--paper); }
+  .mascot { top: 3%; height: 64%; }
+  .bloom-cycle-calendar {
+    --rdp-nav-height: 2.75rem;
+    --rdp-nav_button-height: 2.75rem;
+    --rdp-nav_button-width: 2.75rem;
+  }
+  .today-link { right: 6rem; top: 0; min-height: 2.75rem; padding-inline: .65rem; }
+  .month-sheet .rdp-month_caption { padding-right: 10rem; }
+  .calculation-note summary { min-height: 2.75rem; }
+  .sheet-dialog {
+    inset: auto 0 0;
+    width: 100%;
+    max-height: calc(100dvh - max(1rem, env(safe-area-inset-top)));
+    border-radius: 1.5rem 1.5rem 0 0;
+  }
+  .sheet-dialog[open] { animation: sheet-in 220ms cubic-bezier(.16, 1, .3, 1); }
+  .sheet-grip {
+    display: grid;
+    place-items: center;
+    flex: none;
+    height: 2rem;
+    touch-action: none;
+    cursor: grab;
+  }
+  .sheet-grip::before { content: ''; width: 2.75rem; height: .3125rem; border-radius: 1rem; background: var(--edge); }
+  .sheet-content {
+    --sheet-padding: max(1rem, env(safe-area-inset-bottom));
+    padding: 0 max(var(--gutter), (100% - 32rem) / 2) var(--sheet-padding);
+    scroll-padding-bottom: 5rem;
+  }
+  .sheet-actions, .cycle-actions, .sheet-dialog .date-actions {
+    position: sticky;
+    bottom: calc(-1 * var(--sheet-padding));
+    padding-block: .5rem var(--sheet-padding);
+    margin-bottom: calc(-1 * var(--sheet-padding));
+    background: var(--paper);
+  }
+  .sheet-content .cycle-input { gap: .75rem; }
+  .cycle-input :is(.reset-link, .text-link) { flex: none; font-size: .875rem; }
+  .cycle-input .date-control > div:first-child { flex-wrap: wrap; gap: 0 .5rem; }
+  .cycle-input .length-controls { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+  .symptom-tracker, .symptom-logs, .history-page { overflow-wrap: anywhere; }
+  .symptom-tracker button[aria-pressed] { min-height: 5rem; padding: .5rem .125rem; }
+  .symptom-tracker button[aria-pressed] > span { font-size: .75rem; }
+  .symptom-tracker button[aria-pressed] > span:last-child { font-size: .625rem; }
+  .symptom-actions:has(button:enabled, [role=status]) {
+    position: sticky;
+    bottom: var(--tab-offset);
+    padding-block: .625rem;
+    background: var(--paper);
+  }
+  .symptom-actions button { min-height: 3rem; font-size: 1rem; }
+  :where(main .paper) :is(a, select, button):where(:not([role=switch], [aria-pressed])) { min-height: 2.75rem; }
+  .history-page button { min-height: 2.75rem; }
+  .history-page .history-notice {
+    position: fixed;
+    z-index: 50;
+    inset: auto 1rem var(--tab-offset);
+    max-width: 34rem;
+    margin-inline: auto;
+    text-align: center;
+    font-size: .875rem;
+    pointer-events: none;
+  }
+  .symptom-logs button { min-width: 2.75rem; font-size: .8125rem; }
+  .symptom-logs button svg { width: 1rem; height: 1rem; margin-inline: auto; }
+  .symptom-logs li span:has(> button) { padding-block: 0; padding-right: 0; font-size: .8125rem; }
+  .symptom-logs li span > button { display: grid; place-items: center; }
+  main .paper :is(input:not([type=range]), select) { font-size: 1rem; }
+  main .paper select { width: 100%; }
+  main .paper [role=switch]::after { content: ''; position: absolute; inset: 50% 0 auto; height: 2.75rem; transform: translateY(-50%); }
   .site-footer { flex-wrap: wrap; gap: 1rem; justify-content: center; }
   .site-footer p { display: none; }
 }
@@ -331,7 +529,7 @@ main.shell:not(:has(.diary)) { max-width: 52rem; }
   .countdown { font-size: 3rem; }
   .forecast time { font-size: .875rem; }
   .forecast-copy h2 { font-size: .9375rem; }
-  .forecast-status a, .forecast-status { font-size: .75rem; }
+  .forecast-status { font-size: .8125rem; }
   .forecast-status span { padding-inline: .55rem; }
   .bloom-cycle-calendar { --rdp-day-height: 2.625rem; --rdp-weekday-padding: .6875rem 0 .5rem; }
   .day-band { height: 2.125rem; font-size: .9375rem; }
@@ -342,23 +540,25 @@ main.shell:not(:has(.diary)) { max-width: 52rem; }
   .schedule button { font-size: .8125rem; min-height: 2.875rem; }
   .flow-icon { width: 1.875rem; height: 1.875rem; }
   .schedule strong { max-width: 52%; }
-  .stepper button { width: 2.125rem; }
   .length-controls { gap: .625rem; }
-  .stepper { font-size: .875rem; }
-  .date-popover { padding: .5rem; }
+  .stepper { font-size: .9375rem; }
 }
 @media (max-width: 23rem) {
-  :root { --inset: .875rem; }
-  .shell { width: calc(100% - 1.25rem); }
-  .forecast-status { gap: .375rem; }
-  .forecast-status a svg { display: none; }
+  :root { --inset: .875rem; --gutter: .625rem; }
+  .forecast-status { gap: .375rem; font-size: .75rem; }
+  .forecast-status button { font-size: .8125rem; padding-inline: .125rem; }
   .forecast time { font-size: .8125rem; }
-  .header-inner nav { gap: .25rem; }
-  .site-header nav a { font-size: .8125rem; }
   .month-sheet .rdp-caption_label { font-size: 1rem; }
-  .today-link { right: 5.25rem; padding-inline: .5rem; }
+  .today-link { padding-inline: .5rem; }
+  .month-sheet .rdp-month_caption { padding-right: 9.25rem; }
   .schedule button { font-size: .75rem; gap: .3125rem; }
   .length-controls legend { font-size: .8125rem; }
+}
+@media (max-width: 52rem) and (max-height: 28rem) {
+  :root { --tab-height: 3rem; }
+  .site-header nav a { flex-direction: row; gap: .5rem; }
+  .sheet-grip { height: 1.5rem; }
+  .cycle-actions { position: static; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

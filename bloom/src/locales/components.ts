@@ -184,6 +184,8 @@ export const components: Record<string, [string, string, string]> = {
   '{cycle}일 · {period}일간': ['{cycle}-day cycle · {period}-day period', '周期{cycle}日 · 生理{period}日間', '周期{cycle}天 · 经期{period}天'],
   '수정 중': ['Editing', '編集中', '编辑中'],
   '주기 수정': ['Edit', '周期を変更', '修改周期'],
+  '기록 없이 적용': ['Apply without saving to history', '履歴に残さず適用', '应用但不保存到历史记录'],
+  '주기 설정을 적용했어요': ['Cycle settings applied', '周期設定を適用しました', '已应用周期设置'],
   '평균 주기 길이:': ['Average cycle length:', '平均周期の長さ:', '平均周期长度：'],
   '평균 생리 기간:': ['Average period duration:', '平均生理期間:', '平均经期时长：'],
   '실제 기록 평균({count}일) 적용': ['Use recorded average ({count} days)', '記録の平均（{count}日）を適用', '使用记录均值（{count}天）'],

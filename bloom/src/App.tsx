@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
-import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom';
-import { CalendarHeart, HeartPulse, NotebookText } from 'lucide-react';
+import { useEffect, useLayoutEffect } from 'react';
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { CalendarHeart, HeartPulse, NotebookText, Settings } from 'lucide-react';
 import { usePageMeta } from './hooks/usePageMeta';
 import AccountPanel from './components/AccountPanel';
 import AboutPage from './pages/AboutPage';
@@ -24,14 +24,20 @@ const navigation = [
   { to: '/', label: '오늘', icon: CalendarHeart },
   { to: '/symptoms', label: '증상 관리', icon: HeartPulse },
   { to: '/history', label: '이력 관리', icon: NotebookText },
+  { to: '/settings', label: '설정', icon: Settings },
 ];
 
 function App() {
   const { t } = useI18n();
   const refresh = useAuthStore((state) => state.refresh);
   const userId = useAuthStore((state) => state.user?.id);
+  const { key } = useLocation();
+  const navigationType = useNavigationType();
   usePageMeta();
 
+  useLayoutEffect(() => {
+    if (navigationType !== 'POP') window.scrollTo(0, 0);
+  }, [key, navigationType]);
 
   useEffect(() => {
     const cleanupTheme = useThemeStore.getState().initTheme();
@@ -55,7 +61,7 @@ function App() {
   }, [userId]);
 
   return (
-    <div className="min-h-dvh">
+    <div className="app-shell min-h-dvh">
       <header className="site-header">
         <div className="shell header-inner">
           <Link to="/" className="brand">
@@ -67,7 +73,7 @@ function App() {
           </Link>
           <nav>
             {navigation.map(({ to, label, icon: Icon }) => (
-              <NavLink key={to} to={to} end>
+              <NavLink key={to} to={to} end className={to === '/settings' ? 'settings-tab' : undefined}>
                 <Icon size={19} aria-hidden="true" />
                 {t(label)}
               </NavLink>
@@ -94,7 +100,7 @@ function App() {
         <span>Bloom</span>
         <p>{t('나의 리듬을 부드럽게 따라가는 주기 다이어리')}</p>
         <Link to="/about">{t('서비스 개요')}</Link>
-        <Link to="/settings">{t('환경 설정')}</Link>
+        <Link to="/settings" className="desktop-settings">{t('환경 설정')}</Link>
       </footer>
     </div>
   );

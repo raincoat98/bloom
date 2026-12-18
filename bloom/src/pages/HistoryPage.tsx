@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useMemo, useState } from 'react';
+import SheetDialog from '../components/SheetDialog';
 import { Link, useNavigate } from 'react-router-dom';
 import { Activity, Check, MoreHorizontal, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
@@ -74,20 +74,8 @@ export default function HistoryPage() {
     setDeleteTarget(null);
   };
 
-  useEffect(() => {
-    if (!deleteTarget && !actionTarget) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setDeleteTarget(null);
-        setActionTarget(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [deleteTarget, actionTarget]);
-
   return (
-    <section className="paper relative z-30">
+    <section className="paper history-page">
       <div className="mb-5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 sm:flex">
         <h2 className="col-span-2 min-w-0 text-xl font-extrabold sm:col-auto">
           {t('저장된 주기 기록')}
@@ -105,7 +93,7 @@ export default function HistoryPage() {
         </button>
       </div>
       {appliedNotice && (
-        <div className="mb-4 rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/60">
+        <div role="status" className="history-notice mb-4 rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/60">
           {appliedNotice}
         </div>
       )}
@@ -301,12 +289,13 @@ export default function HistoryPage() {
                   <button
                     type="button"
                     onClick={() => setActionTarget(entry)}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 active:scale-95 sm:hidden dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+                    className="history-options flex h-11 w-11 items-center justify-center rounded-xl text-gray-600 transition hover:bg-gray-100 active:scale-95 dark:text-stone-300 dark:hover:bg-stone-800"
+                    aria-haspopup="dialog"
                     aria-label={t('{date} 관리 옵션', { date: displayDate(parseLocalDate(entry.lastPeriodDate)) })}
                   >
                     <MoreHorizontal size={18} />
                   </button>
-                  <div className="hidden items-center gap-1 sm:flex">
+                  <div className="history-inline flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => handleOpenEdit(entry)}
@@ -330,22 +319,9 @@ export default function HistoryPage() {
           })}
         </ul>
       )}
-      {deleteTarget &&
-        createPortal(
-          <div
-            role="presentation"
-            onClick={() => setDeleteTarget(null)}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs transition-opacity sm:items-center sm:p-4"
-          >
-            <div
-              role="alertdialog"
-              aria-modal="true"
-              aria-labelledby="delete-dialog-title"
-              aria-describedby="delete-dialog-desc"
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-t-3xl bg-white p-6 shadow-bloom ring-1 ring-primary-100/70 dark:bg-stone-900 dark:ring-stone-800 sm:rounded-3xl dark:shadow-2xl"
-            >
-              <div className="mx-auto -mt-1 mb-4 h-1.5 w-12 rounded-full bg-gray-300 dark:bg-stone-700 sm:hidden" />
+      {deleteTarget && (
+        <SheetDialog alert labelledBy="delete-dialog-title" describedBy="delete-dialog-desc" onDismiss={() => setDeleteTarget(null)}>
+            <div>
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-500 ring-1 ring-rose-100 dark:bg-rose-950/60 dark:text-rose-400 dark:ring-rose-900/60">
                 <Trash2 size={22} strokeWidth={2.25} />
               </div>
@@ -366,7 +342,7 @@ export default function HistoryPage() {
               <p className="mt-1 text-xs text-rose-500 dark:text-rose-400">
                 {t('삭제한 기록은 다시 복구할 수 없어요.')}
               </p>
-              <div className="mt-6 flex gap-2.5">
+              <div className="sheet-actions mt-6 flex gap-2.5">
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(null)}
@@ -383,24 +359,11 @@ export default function HistoryPage() {
                 </button>
               </div>
             </div>
-          </div>,
-          document.body,
-        )}
-      {actionTarget &&
-        createPortal(
-          <div
-            role="presentation"
-            onClick={() => setActionTarget(null)}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs transition-opacity sm:items-center sm:p-4"
-          >
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="action-sheet-title"
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-t-3xl bg-white p-5 shadow-bloom ring-1 ring-primary-100/70 dark:bg-stone-900 dark:ring-stone-800 sm:rounded-3xl dark:shadow-2xl"
-            >
-              <div className="mx-auto -mt-1 mb-4 h-1.5 w-12 rounded-full bg-gray-300 dark:bg-stone-700 sm:hidden" />
+        </SheetDialog>
+      )}
+      {actionTarget && (
+        <SheetDialog labelledBy="action-sheet-title" onDismiss={() => setActionTarget(null)}>
+            <div>
               <div className="border-b border-gray-100 pb-3 dark:border-stone-800">
                 <h3
                   id="action-sheet-title"
@@ -481,9 +444,8 @@ export default function HistoryPage() {
                 </button>
               </div>
             </div>
-          </div>,
-          document.body,
-        )}
+        </SheetDialog>
+      )}
       <ManualCycleModal
         isOpen={modalOpen}
         onClose={() => {

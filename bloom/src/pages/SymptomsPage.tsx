@@ -53,7 +53,7 @@ export default function SymptomsPage() {
     <>
       <SymptomTracker />
 
-      <section className="paper relative z-20 mt-5">
+      <section className="paper symptom-logs relative z-20 mt-5">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xl font-extrabold">
@@ -94,7 +94,10 @@ export default function SymptomsPage() {
                   <div className="flex shrink-0 items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setLogDate(entry.logDate)}
+                      onClick={() => {
+                        setLogDate(entry.logDate);
+                        document.getElementById('symptom-date')?.focus();
+                      }}
                       title={t('기록 날짜로 선택하기')}
                       className="text-left text-xs font-medium text-gray-700 transition hover:text-primary-600 hover:underline dark:text-stone-200 dark:hover:text-primary-400"
                     >
@@ -194,7 +197,7 @@ export default function SymptomsPage() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-gray-900/90 px-4 py-2 text-xs font-medium text-white shadow-lg backdrop-blur"
+          className="app-toast"
         >
           <Check size={14} className="text-emerald-400" />
           <span>{toastMessage}</span>

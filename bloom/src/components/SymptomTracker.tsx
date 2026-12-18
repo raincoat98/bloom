@@ -35,7 +35,7 @@ export default function SymptomTracker() {
   };
 
   return (
-    <section className="paper relative z-30">
+    <section className="paper symptom-tracker relative z-30">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-xl font-extrabold">
@@ -229,7 +229,7 @@ export default function SymptomTracker() {
         </div>
       )}
 
-      <div className="mt-4 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
+      <div className="symptom-actions mt-4 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
         {savedFlash && (
           <p className="flex items-center justify-center gap-1 text-center text-xs font-medium text-primary-600 dark:text-primary-400" role="status">
             <Check size={14} />

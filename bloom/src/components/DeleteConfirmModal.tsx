@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import SheetDialog from './SheetDialog';
 import { Trash2, AlertCircle } from 'lucide-react';
 import type { SymptomId } from '../data/symptoms';
 import { SYMPTOM_BY_ID } from '../data/symptoms';
@@ -24,28 +24,6 @@ export default function DeleteConfirmModal({
   isSingleSymptom = false,
 }: DeleteConfirmModalProps) {
   const { t, language } = useI18n();
-  const modalRef = useRef<HTMLDivElement>(null);
-  const cancelBtnRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    cancelBtnRef.current?.focus();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -56,23 +34,8 @@ export default function DeleteConfirmModal({
       }).format(new Date(`${logDate}T00:00:00`));
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm transition-opacity"
-      onClick={(e) => {
-        if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
-          onClose();
-        }
-      }}
-      role="presentation"
-    >
-      <div
-        ref={modalRef}
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="delete-dialog-title"
-        aria-describedby="delete-dialog-description"
-        className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl ring-1 ring-black/5 dark:bg-stone-900 dark:ring-stone-800"
-      >
+    <SheetDialog alert labelledBy="delete-dialog-title" describedBy="delete-dialog-description" onDismiss={onClose}>
+      <div>
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-500 ring-1 ring-rose-100 dark:bg-rose-950/60 dark:text-rose-400 dark:ring-rose-900/60">
           <Trash2 size={22} />
         </div>
@@ -114,9 +77,8 @@ export default function DeleteConfirmModal({
           <span>{t('삭제된 기록은 다시 복구할 수 없어요.')}</span>
         </p>
 
-        <div className="mt-6 flex gap-2">
+        <div className="sheet-actions mt-6 flex gap-2">
           <button
-            ref={cancelBtnRef}
             type="button"
             onClick={onClose}
             className="flex-1 rounded-xl border border-gray-200 bg-white py-2.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700 active:scale-[0.99]"
@@ -132,6 +94,6 @@ export default function DeleteConfirmModal({
           </button>
         </div>
       </div>
-    </div>
+    </SheetDialog>
   );
 }
