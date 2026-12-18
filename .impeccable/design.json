@@ -1,0 +1,476 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T04:39:13.091Z",
+  "title": "Design System: Bloom",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "종이",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 45)",
+          "oklch(27% 0.0000 45)",
+          "oklch(39% 0.0000 45)",
+          "oklch(51% 0.0000 45)",
+          "oklch(63% 0.0000 45)",
+          "oklch(75% 0.0000 45)",
+          "oklch(87% 0.0000 45)",
+          "oklch(95% 0.0000 45)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "바탕",
+        "canonical": "#fff9fa",
+        "tonalRamp": [
+          "oklch(15% 0.0016 6)",
+          "oklch(27% 0.0033 6)",
+          "oklch(39% 0.0052 6)",
+          "oklch(51% 0.0065 6)",
+          "oklch(63% 0.0065 6)",
+          "oklch(75% 0.0049 6)",
+          "oklch(87% 0.0029 6)",
+          "oklch(95% 0.0012 6)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "본문",
+        "canonical": "#322630",
+        "tonalRamp": [
+          "oklch(15% 0.0060 332)",
+          "oklch(27% 0.0124 332)",
+          "oklch(39% 0.0199 332)",
+          "oklch(51% 0.0249 332)",
+          "oklch(63% 0.0249 332)",
+          "oklch(75% 0.0187 332)",
+          "oklch(87% 0.0109 332)",
+          "oklch(95% 0.0045 332)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "설명",
+        "canonical": "#74636c",
+        "tonalRamp": [
+          "oklch(15% 0.0061 345)",
+          "oklch(27% 0.0128 345)",
+          "oklch(39% 0.0204 345)",
+          "oklch(51% 0.0255 345)",
+          "oklch(63% 0.0255 345)",
+          "oklch(75% 0.0191 345)",
+          "oklch(87% 0.0112 345)",
+          "oklch(95% 0.0046 345)"
+        ]
+      },
+      "edge": {
+        "role": "neutral",
+        "displayName": "입력선",
+        "canonical": "#e6dce0",
+        "tonalRamp": [
+          "oklch(15% 0.0029 351)",
+          "oklch(27% 0.0061 351)",
+          "oklch(39% 0.0097 351)",
+          "oklch(51% 0.0121 351)",
+          "oklch(63% 0.0121 351)",
+          "oklch(75% 0.0091 351)",
+          "oklch(87% 0.0053 351)",
+          "oklch(95% 0.0022 351)"
+        ]
+      },
+      "petal": {
+        "role": "primary",
+        "displayName": "꽃잎",
+        "canonical": "#ffe3eb",
+        "tonalRamp": [
+          "oklch(15% 0.0078 359)",
+          "oklch(27% 0.0162 359)",
+          "oklch(39% 0.0259 359)",
+          "oklch(51% 0.0324 359)",
+          "oklch(63% 0.0324 359)",
+          "oklch(75% 0.0243 359)",
+          "oklch(87% 0.0142 359)",
+          "oklch(95% 0.0058 359)"
+        ]
+      },
+      "petal-ink": {
+        "role": "primary",
+        "displayName": "꽃잎글자",
+        "canonical": "#692e44",
+        "tonalRamp": [
+          "oklch(15% 0.0212 359)",
+          "oklch(27% 0.0441 359)",
+          "oklch(39% 0.0706 359)",
+          "oklch(51% 0.0882 359)",
+          "oklch(63% 0.0882 359)",
+          "oklch(75% 0.0662 359)",
+          "oklch(87% 0.0388 359)",
+          "oklch(95% 0.0159 359)"
+        ]
+      },
+      "berry": {
+        "role": "primary",
+        "displayName": "딸기",
+        "canonical": "#bf2854",
+        "tonalRamp": [
+          "oklch(15% 0.0448 10)",
+          "oklch(27% 0.0932 10)",
+          "oklch(39% 0.1492 10)",
+          "oklch(51% 0.1865 10)",
+          "oklch(63% 0.1865 10)",
+          "oklch(75% 0.1399 10)",
+          "oklch(87% 0.0820 10)",
+          "oklch(95% 0.0336 10)"
+        ]
+      },
+      "action": {
+        "role": "primary",
+        "displayName": "기록",
+        "canonical": "#d33561",
+        "tonalRamp": [
+          "oklch(15% 0.0467 10)",
+          "oklch(27% 0.0972 10)",
+          "oklch(39% 0.1556 10)",
+          "oklch(51% 0.1945 10)",
+          "oklch(63% 0.1945 10)",
+          "oklch(75% 0.1459 10)",
+          "oklch(87% 0.0856 10)",
+          "oklch(95% 0.0350 10)"
+        ]
+      },
+      "rose-tint": {
+        "role": "primary",
+        "displayName": "생리띠",
+        "canonical": "#ffdae5",
+        "tonalRamp": [
+          "oklch(15% 0.0104 358)",
+          "oklch(27% 0.0217 358)",
+          "oklch(39% 0.0347 358)",
+          "oklch(51% 0.0434 358)",
+          "oklch(63% 0.0434 358)",
+          "oklch(75% 0.0325 358)",
+          "oklch(87% 0.0191 358)",
+          "oklch(95% 0.0078 358)"
+        ]
+      },
+      "rose-ink": {
+        "role": "primary",
+        "displayName": "생리글자",
+        "canonical": "#aa274f",
+        "tonalRamp": [
+          "oklch(15% 0.0402 8)",
+          "oklch(27% 0.0838 8)",
+          "oklch(39% 0.1341 8)",
+          "oklch(51% 0.1677 8)",
+          "oklch(63% 0.1677 8)",
+          "oklch(75% 0.1258 8)",
+          "oklch(87% 0.0738 8)",
+          "oklch(95% 0.0302 8)"
+        ]
+      },
+      "rose-dot": {
+        "role": "primary",
+        "displayName": "생리점",
+        "canonical": "#f36a91",
+        "tonalRamp": [
+          "oklch(15% 0.0412 5)",
+          "oklch(27% 0.0858 5)",
+          "oklch(39% 0.1372 5)",
+          "oklch(51% 0.1716 5)",
+          "oklch(63% 0.1716 5)",
+          "oklch(75% 0.1287 5)",
+          "oklch(87% 0.0755 5)",
+          "oklch(95% 0.0309 5)"
+        ]
+      },
+      "leaf-tint": {
+        "role": "secondary",
+        "displayName": "새잎띠",
+        "canonical": "#dcf5e9",
+        "tonalRamp": [
+          "oklch(15% 0.0074 165)",
+          "oklch(27% 0.0153 165)",
+          "oklch(39% 0.0245 165)",
+          "oklch(51% 0.0307 165)",
+          "oklch(63% 0.0307 165)",
+          "oklch(75% 0.0230 165)",
+          "oklch(87% 0.0135 165)",
+          "oklch(95% 0.0055 165)"
+        ]
+      },
+      "leaf-ink": {
+        "role": "secondary",
+        "displayName": "새잎글자",
+        "canonical": "#1c7056",
+        "tonalRamp": [
+          "oklch(15% 0.0214 168)",
+          "oklch(27% 0.0445 168)",
+          "oklch(39% 0.0712 168)",
+          "oklch(51% 0.0891 168)",
+          "oklch(63% 0.0891 168)",
+          "oklch(75% 0.0668 168)",
+          "oklch(87% 0.0392 168)",
+          "oklch(95% 0.0160 168)"
+        ]
+      },
+      "leaf-dot": {
+        "role": "secondary",
+        "displayName": "새잎점",
+        "canonical": "#5bc398",
+        "tonalRamp": [
+          "oklch(15% 0.0280 164)",
+          "oklch(27% 0.0583 164)",
+          "oklch(39% 0.0932 164)",
+          "oklch(51% 0.1165 164)",
+          "oklch(63% 0.1165 164)",
+          "oklch(75% 0.0874 164)",
+          "oklch(87% 0.0513 164)",
+          "oklch(95% 0.0210 164)"
+        ]
+      },
+      "iris-tint": {
+        "role": "tertiary",
+        "displayName": "붓꽃원",
+        "canonical": "#efe5fe",
+        "tonalRamp": [
+          "oklch(15% 0.0084 304)",
+          "oklch(27% 0.0175 304)",
+          "oklch(39% 0.0280 304)",
+          "oklch(51% 0.0350 304)",
+          "oklch(63% 0.0350 304)",
+          "oklch(75% 0.0263 304)",
+          "oklch(87% 0.0154 304)",
+          "oklch(95% 0.0063 304)"
+        ]
+      },
+      "iris-ink": {
+        "role": "tertiary",
+        "displayName": "붓꽃글자",
+        "canonical": "#7042aa",
+        "tonalRamp": [
+          "oklch(15% 0.0386 301)",
+          "oklch(27% 0.0805 301)",
+          "oklch(39% 0.1287 301)",
+          "oklch(51% 0.1609 301)",
+          "oklch(63% 0.1609 301)",
+          "oklch(75% 0.1207 301)",
+          "oklch(87% 0.0708 301)",
+          "oklch(95% 0.0290 301)"
+        ]
+      },
+      "iris-dot": {
+        "role": "tertiary",
+        "displayName": "붓꽃점",
+        "canonical": "#a471de",
+        "tonalRamp": [
+          "oklch(15% 0.0392 304)",
+          "oklch(27% 0.0817 304)",
+          "oklch(39% 0.1307 304)",
+          "oklch(51% 0.1633 304)",
+          "oklch(63% 0.1633 304)",
+          "oklch(75% 0.1225 304)",
+          "oklch(87% 0.0719 304)",
+          "oklch(95% 0.0294 304)"
+        ]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "입력면",
+        "canonical": "#fffcfd",
+        "tonalRamp": [
+          "oklch(15% 0.0008 355)",
+          "oklch(27% 0.0017 355)",
+          "oklch(39% 0.0027 355)",
+          "oklch(51% 0.0034 355)",
+          "oklch(63% 0.0034 355)",
+          "oklch(75% 0.0026 355)",
+          "oklch(87% 0.0015 355)",
+          "oklch(95% 0.0006 355)"
+        ]
+      },
+      "hover": {
+        "role": "primary",
+        "displayName": "강조면",
+        "canonical": "#fff0f4",
+        "tonalRamp": [
+          "oklch(15% 0.0041 359)",
+          "oklch(27% 0.0085 359)",
+          "oklch(39% 0.0136 359)",
+          "oklch(51% 0.0170 359)",
+          "oklch(63% 0.0170 359)",
+          "oklch(75% 0.0127 359)",
+          "oklch(87% 0.0075 359)",
+          "oklch(95% 0.0031 359)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "구분선",
+        "canonical": "#efe5e9",
+        "tonalRamp": [
+          "oklch(15% 0.0029 351)",
+          "oklch(27% 0.0060 351)",
+          "oklch(39% 0.0096 351)",
+          "oklch(51% 0.0120 351)",
+          "oklch(63% 0.0120 351)",
+          "oklch(75% 0.0090 351)",
+          "oklch(87% 0.0053 351)",
+          "oklch(95% 0.0022 351)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "countdown": {
+        "displayName": "남은 일수",
+        "purpose": "예정일까지 남은 일수"
+      },
+      "title": {
+        "displayName": "제목",
+        "purpose": "월과 입력 제목"
+      },
+      "body": {
+        "displayName": "본문",
+        "purpose": "기본 설명"
+      },
+      "day": {
+        "displayName": "날짜",
+        "purpose": "달력의 날짜 숫자"
+      },
+      "legend": {
+        "displayName": "범례",
+        "purpose": "주기 색의 의미"
+      }
+    },
+    "shadows": [
+      {
+        "name": "lift",
+        "value": "0 4px 24px rgb(106 49 73 / 5%)",
+        "purpose": "밝은 모드의 종이 면"
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition",
+        "value": "160ms ease-out",
+        "purpose": "메뉴 색과 기록 버튼의 배경색·크기 전환. 동작 줄이기에서는 생략한다."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "max-62",
+        "value": "62rem"
+      },
+      {
+        "name": "max-52",
+        "value": "52rem"
+      },
+      {
+        "name": "max-30",
+        "value": "30rem"
+      },
+      {
+        "name": "max-23",
+        "value": "23rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "예측",
+      "kind": "card",
+      "refersTo": "forecast",
+      "description": "예정일까지 남은 일수와 날짜",
+      "html": "<section class=\"ds-forecast\"><b>다음 생리 예정일</b><strong>D-7</strong><time>2026년 12월 24일 (목)</time><svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 320 280\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\">\n  <defs>\n    <g id=\"daisy\" fill=\"#fffdf6\">\n      <path d=\"M0-6C-5-19-17-6-8-2C-22 0-13 14-5 7C-5 19 10 17 7 6C20 10 20-6 8-4C15-16 0-18 0-6Z\"/>\n      <circle r=\"4.5\" fill=\"#ffc452\"/>\n    </g>\n    <path id=\"star\" d=\"M0-13Q1-2 10 0Q1 1 0 13Q-1 1-10 0Q-1-2 0-13\"/>\n    <g id=\"bud\">\n      <path d=\"M1 1Q8-13 4-24\" stroke=\"#78ae80\" stroke-width=\"3.5\"/>\n      <path d=\"M5-10Q10-25 23-19Q20-7 5-10M4-5Q-12-4-13-16Q0-18 4-5\" fill=\"#8ccc96\"/>\n      <path d=\"M6-19Q-12-21-9-35Q-7-38-1-34Q2-45 7-35Q14-41 15-34Q16-23 6-19\" fill=\"#fb8197\"/>\n    </g>\n  </defs>\n  <ellipse cx=\"159\" cy=\"249\" rx=\"110\" ry=\"12\" fill=\"#c95578\" opacity=\".14\"/>\n  <use href=\"#bud\" transform=\"translate(60 233) rotate(-13) scale(1.1)\"/>\n  <use href=\"#bud\" transform=\"translate(259 231) rotate(12) scale(.9)\"/>\n  <use href=\"#daisy\" transform=\"translate(40 239) rotate(-12) scale(.82)\"/>\n  <use href=\"#daisy\" transform=\"translate(248 247) rotate(15) scale(1.08)\"/>\n  <use href=\"#star\" transform=\"translate(55 65)\" fill=\"#ffbc49\"/>\n  <use href=\"#star\" transform=\"translate(278 146) scale(.8)\" fill=\"#fff\"/>\n  <use href=\"#star\" transform=\"translate(28 146) scale(.6)\" fill=\"#fff\"/>\n  <path d=\"M268 74C233 59 261 40 268 58C277 36 302 54 268 74\" fill=\"#ff849f\" transform=\"rotate(13 268 62)\"/>\n  <g stroke=\"#733f42\" stroke-width=\"4.5\">\n    <path fill=\"#fff9ed\" d=\"M128 167C72 230 118 250 159 247C215 252 237 213 193 167Z\"/>\n    <ellipse cx=\"121\" cy=\"234\" rx=\"18\" ry=\"22\" fill=\"#fffaf0\" transform=\"rotate(-30 121 234)\"/>\n    <ellipse cx=\"197\" cy=\"234\" rx=\"18\" ry=\"22\" fill=\"#fffaf0\" transform=\"rotate(30 197 234)\"/>\n    <g id=\"blossom\">\n      <path fill=\"#89cd8b\" d=\"M155 52C154 21 187 5 207 10C206 34 183 49 155 52Z\"/>\n      <path fill=\"#b0dd83\" d=\"M157 53C119 52 110 27 110 16C140 12 156 28 157 53Z\"/>\n      <path fill=\"#ff91ac\" d=\"M116 65C123 24 189 19 201 63C243 49 271 104 240 130C274 165 233 210 198 192C185 229 123 226 117 190C75 209 43 157 75 130C42 105 69 52 116 65Z\"/>\n      <path fill=\"#ffb0c1\" stroke=\"none\" d=\"M116 68C134 44 175 44 197 67C183 21 127 29 116 68ZM74 125Q57 72 114 68C81 57 48 97 74 125ZM203 66Q245 74 245 115C257 86 232 59 203 66Z\"/>\n      <path fill=\"#ef698a\" stroke=\"none\" d=\"M67 155Q79 184 116 180Q143 195 151 213Q122 211 118 187Q76 205 67 155ZM198 189Q235 201 247 163Q234 179 207 177Q189 180 180 209Q194 201 198 189Z\"/>\n      <path fill=\"#fffbf1\" d=\"M88 137C88 102 116 80 155 80C197 79 227 100 227 136C227 168 199 183 158 183C114 183 88 168 88 137Z\"/>\n      <g fill=\"#ffadab\" stroke=\"none\">\n        <ellipse cx=\"112\" cy=\"148\" rx=\"12.5\" ry=\"8\"/><ellipse cx=\"203\" cy=\"148\" rx=\"12.5\" ry=\"8\"/>\n      </g>\n      <path d=\"M108 146L106 150M115 146L113 150M201 146L199 150M208 146L206 150\" stroke=\"#f68186\" stroke-width=\"2.4\"/>\n      <g fill=\"#552f32\" stroke=\"none\">\n        <ellipse cx=\"127\" cy=\"132\" rx=\"6.2\" ry=\"8.2\"/><ellipse cx=\"188\" cy=\"132\" rx=\"6.2\" ry=\"8.2\"/>\n        <circle cx=\"125\" cy=\"129\" r=\"1.8\" fill=\"white\"/><circle cx=\"186\" cy=\"129\" r=\"1.8\" fill=\"white\"/>\n      </g>\n      <path d=\"M148 141Q151 151 158 143Q164 151 168 141\" stroke=\"#593234\" stroke-width=\"3.7\"/>\n      <path d=\"M83 88Q86 82 93 81M137 53Q143 47 151 47\" stroke=\"#ffe5e6\" stroke-width=\"6\"/>\n    </g>\n    <path d=\"M158 232C144 221 121 210 128 194C133 182 150 182 158 195C168 181 184 183 189 195C194 210 172 223 158 232Z\" fill=\"#f95577\" stroke-width=\"3.8\"/>\n    <path d=\"M135 197Q138 191 144 193\" stroke=\"#ffb1bc\" stroke-width=\"4\"/>\n    <path fill=\"#fffbf1\" d=\"M116 194C122 187 143 195 140 207C136 224 105 212 116 194ZM200 194C194 187 173 195 176 207C180 224 211 212 200 194Z\" stroke-width=\"4\"/>\n  </g>\n</svg>\n<footer><span>황체기</span> 주기 22일째 / 28일</footer></section>",
+      "css": ".ds-forecast{font-family:Nunito, Pretendard Variable, Pretendard, -apple-system, system-ui, sans-serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;line-height:1.5}.ds-forecast{background:var(--petal);color:var(--petal-ink);position:relative;isolation:isolate;border-radius:1.5rem;padding:2rem 1.75rem 1.25rem;font-size:1.0625rem;font-weight:650}.ds-forecast strong{display:block;color:var(--berry);font-size:4rem;line-height:1.14;font-weight:950;letter-spacing:-.04em;margin:.35rem 0 .3rem}.ds-forecast svg{position:absolute;top:4%;right:1.5%;width:48%;height:70%;z-index:-1}.ds-forecast footer{margin-top:1.5rem;padding-top:1rem;border-top:1px solid color-mix(in srgb,currentColor 13%,transparent);font-size:.875rem}.ds-forecast span{background:var(--paper);color:var(--berry);padding:.28rem .75rem;border-radius:2rem}"
+    },
+    {
+      "name": "기록",
+      "kind": "button",
+      "refersTo": "save-cycle",
+      "description": "계산한 주기 저장",
+      "html": "<button class=\"ds-save-cycle\">계산하고 기록하기</button>",
+      "css": ".ds-save-cycle{font-family:Nunito, Pretendard Variable, Pretendard, -apple-system, system-ui, sans-serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;line-height:1.5}.ds-save-cycle{cursor:pointer}.ds-save-cycle:focus-visible{outline:3px solid var(--berry);outline-offset:3px}.ds-save-cycle{width:100%;min-height:3.125rem;border:0;border-radius:.875rem;background:var(--action);color:white;font-size:1rem;font-weight:750;transition:background-color 160ms ease-out,transform 160ms ease-out}.ds-save-cycle:hover{background:#bf2854}.ds-save-cycle:active{transform:scale(.98)}@media (prefers-reduced-motion:reduce){.ds-save-cycle{transition:none}}"
+    },
+    {
+      "name": "시작일",
+      "kind": "input",
+      "refersTo": "date-trigger",
+      "description": "마지막 생리 시작일 선택",
+      "html": "<button class=\"ds-date-trigger\" aria-haspopup=\"dialog\">2026년 11월 26일<svg aria-hidden=\"true\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7\"/></svg></button>",
+      "css": ".ds-date-trigger{font-family:Nunito, Pretendard Variable, Pretendard, -apple-system, system-ui, sans-serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;line-height:1.5}.ds-date-trigger{cursor:pointer}.ds-date-trigger:focus-visible{outline:3px solid var(--berry);outline-offset:3px}.ds-date-trigger{display:flex;align-items:center;justify-content:space-between;min-height:3.125rem;width:100%;box-sizing:border-box;background:var(--field);color:var(--ink);border:1px solid var(--edge);border-radius:.875rem;font-size:1rem;font-weight:700}.ds-date-trigger{padding:.625rem 1rem}.ds-date-trigger svg{color:var(--berry)}.ds-date-trigger:hover,.ds-date-trigger:active,.ds-date-trigger[aria-expanded=true]{border-color:var(--berry)}"
+    },
+    {
+      "name": "일수 조절",
+      "kind": "input",
+      "refersTo": "stepper",
+      "description": "평균 주기와 생리 기간 조절",
+      "html": "<div class=\"ds-stepper\"><button aria-label=\"주기 1일 감소\"><svg aria-hidden=\"true\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12H19\"/></svg></button><output>28일</output><button aria-label=\"주기 1일 증가\"><svg aria-hidden=\"true\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12H19M12 5V19\"/></svg></button></div>",
+      "css": ".ds-stepper{font-family:Nunito, Pretendard Variable, Pretendard, -apple-system, system-ui, sans-serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;line-height:1.5}.ds-stepper button{cursor:pointer}.ds-stepper button:focus-visible{outline:3px solid var(--berry);outline-offset:3px}.ds-stepper{display:flex;align-items:center;justify-content:space-between;min-height:3.125rem;width:100%;box-sizing:border-box;background:var(--field);color:var(--ink);border:1px solid var(--edge);border-radius:.875rem;font-size:1rem;font-weight:700}.ds-stepper button{display:grid;place-items:center;background:none;border:0;color:var(--muted);width:2.75rem;height:2.75rem;border-radius:.75rem}.ds-stepper button:hover:not(:disabled){background:var(--hover);color:var(--berry)}.ds-stepper button:active:not(:disabled){transform:scale(.98)}.ds-stepper button:disabled{opacity:.4;cursor:not-allowed}"
+    },
+    {
+      "name": "오늘",
+      "kind": "chip",
+      "refersTo": "today-link",
+      "description": "이번 달로 이동",
+      "html": "<button class=\"ds-today-link\">오늘</button>",
+      "css": ".ds-today-link{font-family:Nunito, Pretendard Variable, Pretendard, -apple-system, system-ui, sans-serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;line-height:1.5}.ds-today-link{cursor:pointer}.ds-today-link:focus-visible{outline:3px solid var(--berry);outline-offset:3px}.ds-today-link{border:0;font-size:.8125rem;min-height:2rem;padding:.25rem .8rem;border-radius:2rem;font-weight:650;background:var(--hover);color:var(--berry)}.ds-today-link:hover:not(:disabled),.ds-today-link:active:not(:disabled){background:var(--rose-tint)}.ds-today-link:disabled{color:var(--muted);background:var(--ground);cursor:default}"
+    },
+    {
+      "name": "초기화",
+      "kind": "button",
+      "refersTo": "reset-link",
+      "description": "입력부의 보조 동작",
+      "html": "<button class=\"ds-reset-link\">초기화</button>",
+      "css": ".ds-reset-link{font-family:Nunito, Pretendard Variable, Pretendard, -apple-system, system-ui, sans-serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;line-height:1.5}.ds-reset-link{cursor:pointer}.ds-reset-link:focus-visible{outline:3px solid var(--berry);outline-offset:3px}.ds-reset-link{border:0;font-size:.8125rem;min-height:2rem;background:none;color:var(--muted);font-weight:600;padding:0}.ds-reset-link:hover,.ds-reset-link:active{color:var(--berry);text-decoration:underline}"
+    },
+    {
+      "name": "오늘로 설정",
+      "kind": "button",
+      "refersTo": "text-link",
+      "description": "입력부의 보조 동작",
+      "html": "<button class=\"ds-text-link\">오늘로 설정</button>",
+      "css": ".ds-text-link{font-family:Nunito, Pretendard Variable, Pretendard, -apple-system, system-ui, sans-serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;line-height:1.5}.ds-text-link{cursor:pointer}.ds-text-link:focus-visible{outline:3px solid var(--berry);outline-offset:3px}.ds-text-link{border:0;font-size:.8125rem;min-height:2rem;background:none;color:var(--berry);font-weight:600;padding:0}.ds-text-link:hover,.ds-text-link:active{color:var(--berry);text-decoration:underline}"
+    },
+    {
+      "name": "주기 띠",
+      "kind": "custom",
+      "refersTo": "day-band",
+      "description": "가임기 안의 배란일",
+      "html": "<div class=\"ds-day-band\"><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span></div>",
+      "css": ".ds-day-band{font-family:Nunito, Pretendard Variable, Pretendard, -apple-system, system-ui, sans-serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;line-height:1.5}.ds-day-band{display:grid;grid-template-columns:repeat(7,1fr);background:var(--leaf-tint);color:var(--leaf-ink);border-radius:2rem;font-size:1rem;font-weight:650;height:2.375rem;place-items:center}.ds-day-band span{display:grid;place-items:center;width:min(100%,2.375rem);aspect-ratio:1;border-radius:50%}.ds-day-band span:nth-child(6){color:var(--iris-ink);background:var(--iris-tint);box-shadow:inset 0 0 0 2px var(--iris-dot)}"
+    },
+    {
+      "name": "주 메뉴",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "현재 위치와 이동할 화면",
+      "html": "<nav class=\"ds-navigation\"><a href=\"/\" aria-current=\"page\"><svg aria-hidden=\"true\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7\"/></svg>오늘</a><a href=\"/symptoms\"><svg aria-hidden=\"true\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 13L12 21L4 13Q-2 2 8 4L12 7L16 4Q26 2 20 13M2 12H8L10 9L13 15L15 12H22\"/></svg>증상 관리</a><a href=\"/history\"><svg aria-hidden=\"true\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3H20V21H5ZM3 7H7M3 12H7M3 17H7M10 8H16M10 12H16\"/></svg>이력 관리</a></nav>",
+      "css": ".ds-navigation{font-family:Nunito, Pretendard Variable, Pretendard, -apple-system, system-ui, sans-serif;letter-spacing:-.012em;font-variant-numeric:tabular-nums;line-height:1.5}.ds-navigation a{cursor:pointer}.ds-navigation a:focus-visible{outline:3px solid var(--berry);outline-offset:3px}.ds-navigation{display:flex;gap:2rem;background:var(--paper)}.ds-navigation a{display:flex;align-items:center;gap:.45rem;min-height:4.75rem;position:relative;color:var(--muted);font-size:.97rem;font-weight:650;text-decoration:none;padding-inline:.5rem}.ds-navigation a:hover,.ds-navigation a:active,.ds-navigation a[aria-current]{color:var(--berry)}.ds-navigation a[aria-current]:after{content:\"\";position:absolute;inset:auto 0 -1px;height:3px;background:currentColor;border-radius:3px 3px 0 0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "꽃잎 정원",
+    "overview": "분홍 꽃을 쓴 새싹이 예정일 옆에서 하트를 안고 있다. 앱 아이콘과 로고에는 얼굴만 남겨 작은 크기에서도 같은 캐릭터를 알아볼 수 있다.\n\n시선은 굵고 둥근 숫자에서 달력의 긴 색 띠로 옮겨 간다. 하루는 원으로, 이어지는 기간은 양끝이 둥근 띠로 읽는다.",
+    "keyCharacteristics": [
+      "예정일까지 남은 일수와 실제 날짜를 한 쌍으로 표시",
+      "생리와 가임기는 이어진 띠, 배란일은 띠 안의 원",
+      "종이색 바탕과 옅은 꽃잎색 예측 면"
+    ],
+    "rules": [
+      {
+        "name": "The 이어진 꽃잎 Rule",
+        "body": "같은 주 안에서 같은 기간이 이어지면 맞닿은 모서리를 펴고 양끝만 둥글린다.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do 오늘은 바탕과 글자를 반전하고, 일정에서 찾아간 날짜는 2px 외곽선으로 구분한다.",
+      "Do 주기 색을 범례의 점과 일정 행의 아이콘에 반복하고 이름을 함께 쓴다."
+    ],
+    "donts": [
+      "Don't 생리와 가임기가 겹치는 날에 한쪽을 지우지 않는다. 아래 20%에 가임기 색을 남긴다.",
+      "Don't 예측을 확정된 날짜로 쓰거나 피임에 쓸 수 있다고 안내하지 않는다."
+    ]
+  }
+}

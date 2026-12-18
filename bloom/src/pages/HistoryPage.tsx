@@ -87,9 +87,9 @@ export default function HistoryPage() {
   }, [deleteTarget, actionTarget]);
 
   return (
-    <section className="relative z-30 rounded-3xl bg-white/90 p-6 shadow-petal ring-1 ring-primary-100/70 backdrop-blur dark:bg-stone-900/90 dark:ring-stone-800 dark:shadow-none">
+    <section className="paper relative z-30">
       <div className="mb-5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 sm:flex">
-        <h2 className="col-span-2 min-w-0 font-display text-lg font-semibold text-primary-700 sm:col-auto dark:text-primary-400">
+        <h2 className="col-span-2 min-w-0 text-xl font-extrabold sm:col-auto">
           {t('저장된 주기 기록')}
         </h2>
         <span className="justify-self-start whitespace-nowrap rounded-full bg-primary-50 px-2.5 py-0.5 text-[11px] font-medium text-primary-600 dark:bg-primary-950/70 dark:text-primary-300 dark:ring-1 dark:ring-primary-800/60">
@@ -128,7 +128,7 @@ export default function HistoryPage() {
       )}
 
       {history.length >= 2 && stats.intervalCount >= 1 && (
-        <div className="mb-6 overflow-hidden rounded-2xl border border-primary-150/80 bg-gradient-to-br from-primary-50/60 via-white to-sand-50/50 p-4 shadow-xs dark:border-stone-800 dark:from-stone-850 dark:via-stone-900 dark:to-stone-900">
+        <div className="mb-6 rounded-2xl bg-sand-50 p-4 dark:bg-stone-850">
           <div className="flex flex-col gap-1 border-b border-primary-100/60 pb-2.5 sm:flex-row sm:items-center sm:justify-between dark:border-stone-800">
             <div className="flex items-center gap-1.5">
               <Activity className="h-4 w-4 text-primary-600 dark:text-primary-400" />
@@ -230,12 +230,13 @@ export default function HistoryPage() {
       )}
 
       {history.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-primary-200/70 bg-primary-50/40 p-8 text-center dark:border-stone-800 dark:bg-stone-850/50">
+        <div className="py-8 text-center">
+          <img src="/bloom.svg" width="144" height="126" alt="" className="mx-auto mb-3" />
           <p className="text-sm font-medium text-primary-700 dark:text-primary-400">
             {t('아직 저장된 기록이 없어요')}
           </p>
           <p className="mt-1 text-xs text-gray-500 dark:text-stone-400">
-            {t('메인 화면에서 「계산하기」를 누르거나, 여기서 과거 기록을 직접 추가할 수 있어요.')}
+            {t('오늘 화면에서 계산하고 기록하거나, 여기서 과거 기록을 직접 추가할 수 있어요.')}
           </p>
           <button
             type="button"

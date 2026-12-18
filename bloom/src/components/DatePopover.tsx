@@ -7,11 +7,12 @@ import { parseLocalDate } from '../utils/cycle';
 import { useI18n } from '../i18n';
 
 interface DatePopoverProps {
+  id: string;
   value: string;
   onChange: (date: string) => void;
 }
 
-export default function DatePopover({ value, onChange }: DatePopoverProps) {
+export default function DatePopover({ id, value, onChange }: DatePopoverProps) {
   const { t, language } = useI18n();
   const locale = language === 'en' ? enUS : language === 'ja' ? ja : language === 'zh' ? zhCN : ko;
   const [open, setOpen] = useState(false);
@@ -31,7 +32,11 @@ export default function DatePopover({ value, onChange }: DatePopoverProps) {
       }
     }
     function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setOpen(false);
+        document.getElementById(id)?.focus();
+      }
     }
     document.addEventListener('mousedown', handleClick);
     document.addEventListener('keydown', handleKey);
@@ -39,7 +44,7 @@ export default function DatePopover({ value, onChange }: DatePopoverProps) {
       document.removeEventListener('mousedown', handleClick);
       document.removeEventListener('keydown', handleKey);
     };
-  }, [open]);
+  }, [open, id]);
 
   return (
     <div ref={wrapperRef} className="relative">
@@ -51,20 +56,23 @@ export default function DatePopover({ value, onChange }: DatePopoverProps) {
           }
           setOpen((v) => !v);
         }}
-        className="flex w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-left text-gray-800 transition hover:border-primary-300 focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-200 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100 dark:hover:border-primary-400 dark:focus:ring-primary-900/50"
+        id={id}
+        className="date-trigger"
+        aria-expanded={open}
       >
-        <span className="font-medium">
+        <span>
           {selected
             ? format(selected, language === 'ko' ? 'yyyy년 M월 d일 (EEE)' : 'PPP (EEE)', { locale })
             : t('날짜 선택')}
         </span>
-        <CalendarIcon size={18} className="text-primary-400" />
+        <CalendarIcon size={19} aria-hidden="true" />
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-2 max-w-[calc(100vw-2.5rem)] origin-top overflow-x-auto rounded-2xl bg-white p-3 shadow-bloom ring-1 ring-primary-100 dark:bg-stone-900 dark:ring-stone-700 dark:shadow-2xl sm:p-5">
+        <div className="date-popover absolute left-0 top-full z-50 mt-2 rounded-2xl shadow-bloom">
           <DayPicker
             mode="single"
+            autoFocus
             month={viewMonth}
             onMonthChange={setViewMonth}
             selected={selected}
@@ -72,6 +80,7 @@ export default function DatePopover({ value, onChange }: DatePopoverProps) {
               if (date) {
                 onChange(format(date, 'yyyy-MM-dd'));
                 setOpen(false);
+                document.getElementById(id)?.focus();
               }
             }}
             locale={locale}
