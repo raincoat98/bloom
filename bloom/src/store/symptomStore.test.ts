@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as ApiModule from '../lib/api';
 import { setAuthToken } from '../lib/token';
-import { useSymptomStore } from './symptomStore';
+import type { SymptomLog } from './symptomStore';
+import { selectedSymptoms, syncSymptomsAfterLogin, useSymptomStore } from './symptomStore';
 
 const mockApi = vi.hoisted(() => ({
   list: vi.fn().mockResolvedValue([]),
@@ -22,7 +23,7 @@ beforeEach(() => {
   setAuthToken('mock-auth-token');
   useSymptomStore.setState({
     logDate: '2026-10-16',
-    symptoms: [],
+    changes: [],
     logs: [],
     remoteStatus: 'local',
   });
@@ -33,41 +34,58 @@ describe('symptomStore', () => {
   it('toggles symptoms on and off for the active date', () => {
     const store = useSymptomStore.getState();
     store.toggleSymptom('headache');
-    expect(useSymptomStore.getState().symptoms).toEqual(['headache']);
-
-    useSymptomStore.getState().toggleSymptom('fatigue');
-    expect(useSymptomStore.getState().symptoms).toEqual(['headache', 'fatigue']);
-
-    useSymptomStore.getState().toggleSymptom('headache');
-    expect(useSymptomStore.getState().symptoms).toEqual(['fatigue']);
+    store.toggleSymptom('fatigue');
+    store.toggleSymptom('headache');
+    expect(useSymptomStore.getState().changes).toEqual(['fatigue']);
   });
 
-  it('prevents toggling symptoms that are already recorded for the same date', () => {
-    useSymptomStore.setState({
-      logDate: '2026-10-16',
-      symptoms: [],
-      logs: [
-        {
-          id: 'log-1',
-          logDate: '2026-10-16',
-          symptoms: ['backache', 'fatigue'],
-          savedAt: new Date().toISOString(),
-        },
-      ],
-    });
+  const original: SymptomLog = {
+    id: 'log-1', logDate: '2026-10-16', symptoms: ['backache', 'calm'],
+    savedAt: '2026-10-16T08:00:00.000Z',
+  };
 
+  it('replaces saved symptoms in one update and leaves other dates alone', () => {
+    const other = { ...original, id: 'log-2', logDate: '2026-10-15' };
+    useSymptomStore.setState({ logs: [original, other] });
     const store = useSymptomStore.getState();
     store.toggleSymptom('backache');
-    expect(useSymptomStore.getState().symptoms).toEqual([]);
+    store.toggleSymptom('dizziness');
+    store.toggleSymptom('anxiety');
+    expect(useSymptomStore.getState().logs[0].symptoms).toEqual(['backache', 'calm']);
+    store.saveLog();
+    const updated = { ...original, symptoms: ['calm', 'dizziness', 'anxiety'], savedAt: expect.any(String) };
+    expect(useSymptomStore.getState().logs).toEqual([updated, other]);
+    expect(mockApi.upsert).toHaveBeenCalledExactlyOnceWith(updated);
+  });
 
-    store.toggleSymptom('headache');
-    expect(useSymptomStore.getState().symptoms).toEqual(['headache']);
+  it('restores saved choices on cancel and never silently deletes the last selection', () => {
+    useSymptomStore.setState({ logs: [original] });
+    const store = useSymptomStore.getState();
+    store.toggleSymptom('calm');
+    store.toggleSymptom('backache');
+    expect(selectedSymptoms(original, useSymptomStore.getState().changes)).toEqual([]);
+    store.saveLog();
+    store.discardChanges();
+    expect(selectedSymptoms(original, useSymptomStore.getState().changes)).toEqual(['backache', 'calm']);
+    expect(useSymptomStore.getState().logs).toEqual([original]);
+    expect(mockApi.upsert).not.toHaveBeenCalled();
+    expect(mockApi.remove).not.toHaveBeenCalled();
+  });
+
+  it('does not reverse a pending choice that arrived during login', async () => {
+    mockApi.list.mockResolvedValueOnce([{ ...original, symptoms: ['dizziness', 'calm'] }]);
+    const store = useSymptomStore.getState();
+    store.toggleSymptom('dizziness');
+    store.toggleSymptom('insomnia');
+    await syncSymptomsAfterLogin();
+    store.saveLog();
+    expect(useSymptomStore.getState().logs[0].symptoms).toEqual(['dizziness', 'calm', 'insomnia']);
   });
 
   it('merges new symptoms into existing log on the same date and resets selection', () => {
     useSymptomStore.setState({
       logDate: '2026-10-16',
-      symptoms: ['headache'],
+      changes: ['headache'],
       logs: [
         {
           id: 'log-1',
@@ -81,7 +99,7 @@ describe('symptomStore', () => {
     useSymptomStore.getState().saveLog();
 
     const state = useSymptomStore.getState();
-    expect(state.symptoms).toEqual([]);
+    expect(state.changes).toEqual([]);
     expect(state.logs).toHaveLength(1);
     expect(state.logs[0].id).toBe('log-1');
     expect(state.logs[0].symptoms).toEqual(['backache', 'headache']);
@@ -97,14 +115,14 @@ describe('symptomStore', () => {
   it('creates a new log when recording on a date with no existing records', () => {
     useSymptomStore.setState({
       logDate: '2026-10-15',
-      symptoms: ['cramps', 'bloating'],
+      changes: ['cramps', 'bloating'],
       logs: [],
     });
 
     useSymptomStore.getState().saveLog();
 
     const state = useSymptomStore.getState();
-    expect(state.symptoms).toEqual([]);
+    expect(state.changes).toEqual([]);
     expect(state.logs).toHaveLength(1);
     expect(state.logs[0].logDate).toBe('2026-10-15');
     expect(state.logs[0].symptoms).toEqual(['cramps', 'bloating']);
@@ -113,13 +131,13 @@ describe('symptomStore', () => {
   it('resets uncommitted symptoms when date changes', () => {
     useSymptomStore.setState({
       logDate: '2026-10-16',
-      symptoms: ['headache'],
+      changes: ['headache'],
     });
 
     useSymptomStore.getState().setLogDate('2026-10-14');
 
     expect(useSymptomStore.getState().logDate).toBe('2026-10-14');
-    expect(useSymptomStore.getState().symptoms).toEqual([]);
+    expect(useSymptomStore.getState().changes).toEqual([]);
   });
 
   it('removes an entire log and re-enables its symptoms for that date', () => {
@@ -142,7 +160,7 @@ describe('symptomStore', () => {
 
     // backache can now be toggled again
     useSymptomStore.getState().toggleSymptom('backache');
-    expect(useSymptomStore.getState().symptoms).toEqual(['backache']);
+    expect(useSymptomStore.getState().changes).toEqual(['backache']);
   });
 
   it('removes a single symptom from a log entry with multiple symptoms', () => {
@@ -172,11 +190,9 @@ describe('symptomStore', () => {
 
     // backache can now be selected again
     state.toggleSymptom('backache');
-    expect(useSymptomStore.getState().symptoms).toEqual(['backache']);
-
-    // fatigue is still recorded, so it cannot be selected
     state.toggleSymptom('fatigue');
-    expect(useSymptomStore.getState().symptoms).toEqual(['backache']);
+    state.saveLog();
+    expect(useSymptomStore.getState().logs[0].symptoms).toEqual(['backache']);
   });
 
   it('deletes the entire log if the last symptom is removed', () => {

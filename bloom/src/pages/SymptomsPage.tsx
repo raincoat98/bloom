@@ -1,208 +1,155 @@
-import { useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Trash2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, ChevronDown, ChevronUp, Pencil, Trash2, X } from 'lucide-react';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
+import SheetDialog from '../components/SheetDialog';
 import SymptomEmoji from '../components/SymptomEmoji';
 import SymptomTracker from '../components/SymptomTracker';
-import type { SymptomId } from '../data/symptoms';
-import { SYMPTOM_BY_ID } from '../data/symptoms';
-import type { SymptomLog } from '../store/symptomStore';
-import { useSymptomStore } from '../store/symptomStore';
-import { formatDate } from '../utils/cycle';
+import { SYMPTOM_BY_ID, type SymptomId } from '../data/symptoms';
 import { useI18n } from '../i18n';
+import { useSymptomStore, type SymptomLog } from '../store/symptomStore';
+import { parseLocalDate } from '../utils/cycle';
 
-interface ModalTarget {
-  type: 'entry' | 'single';
-  id: string;
-  logDate: string;
-  symptoms: SymptomId[];
-  symptom?: SymptomId;
-}
+type Dialog =
+  | { type: 'delete'; entry: SymptomLog; symptom?: SymptomId }
+  | { type: 'switch'; date: string };
 
 export default function SymptomsPage() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const logs = useSymptomStore((state) => state.logs);
   const logDate = useSymptomStore((state) => state.logDate);
   const setLogDate = useSymptomStore((state) => state.setLogDate);
+  const dirty = useSymptomStore((state) => state.changes.length > 0);
   const removeLog = useSymptomStore((state) => state.removeLog);
   const removeSymptomFromLog = useSymptomStore((state) => state.removeSymptomFromLog);
-
   const [showAll, setShowAll] = useState(false);
-  const [modalTarget, setModalTarget] = useState<ModalTarget | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [notice, setNotice] = useState('');
+  const recent = showAll ? logs : logs.slice(0, 5);
+  const dates = new Intl.DateTimeFormat(language, { dateStyle: 'long' });
 
-  const recentSymptoms = showAll ? logs : logs.slice(0, 5);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(''), 2500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
-  const triggerToast = (message: string) => {
-    setToastMessage(message);
-    window.setTimeout(() => setToastMessage(null), 2500);
-  };
-
-  const handleConfirmDelete = () => {
-    if (!modalTarget) return;
-    if (modalTarget.type === 'entry') {
-      removeLog(modalTarget.id);
-      triggerToast(t('증상 기록을 삭제했어요.'));
-    } else if (modalTarget.type === 'single' && modalTarget.symptom) {
-      removeSymptomFromLog(modalTarget.id, modalTarget.symptom);
-      const label = t(SYMPTOM_BY_ID[modalTarget.symptom]?.label ?? '증상');
-      triggerToast(t("'{name}' 증상을 삭제했어요.", { name: label }));
+  function editDate(date: string, focus = false) {
+    if (date !== logDate) setLogDate(date);
+    setNotice('');
+    setDialog(null);
+    if (focus) {
+      const trigger = document.getElementById('symptom-date');
+      trigger?.focus({ preventScroll: true });
+      trigger?.scrollIntoView({ block: 'start' });
     }
-    setModalTarget(null);
-  };
+  }
+
+  function requestDate(date: string, focus = false) {
+    if (dirty && date !== logDate) setDialog({ type: 'switch', date });
+    else editDate(date, focus);
+  }
+
+  function confirmDelete() {
+    if (dialog?.type !== 'delete') return;
+    const { entry, symptom } = dialog;
+    if (symptom) {
+      removeSymptomFromLog(entry.id, symptom);
+      setNotice(t("'{name}' 증상을 삭제했어요.", { name: t(SYMPTOM_BY_ID[symptom].label) }));
+    } else {
+      removeLog(entry.id);
+      setNotice(t('증상 기록을 삭제했어요.'));
+    }
+    setDialog(null);
+  }
+
   return (
     <>
-      <SymptomTracker />
-
-      <section className="paper symptom-logs relative z-20 mt-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-extrabold">
-              {t('최근 증상')}
-            </h2>
-            <p className="mt-1 text-xs text-gray-400 dark:text-stone-500">
-              {t('최근에 기록한 컨디션을 한눈에 확인해 보세요.')}
-            </p>
-          </div>
-          <span className="rounded-full bg-primary-50 px-2.5 py-1 text-[11px] font-medium text-primary-600 dark:bg-primary-950/70 dark:text-primary-300 dark:ring-1 dark:ring-primary-800/60">
-            {t('{count}건', { count: logs.length })}
+      <SymptomTracker
+        onDateChange={requestDate}
+        onDelete={(entry) => setDialog({ type: 'delete', entry })}
+        onSaved={setNotice}
+      />
+      <section className="paper symptom-logs mt-[var(--gap)]" aria-labelledby="recent-symptoms">
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="recent-symptoms" className="text-xl font-extrabold">{t('최근 증상')}</h2>
+          <span className="text-sm font-semibold text-[var(--muted)]">
+            {t(language === 'en' && logs.length === 1 ? '{count}건 (단수)' : '{count}건', { count: logs.length })}
           </span>
         </div>
-
-        {recentSymptoms.length === 0 ? (
-          <div className="mt-4 px-4 py-6 text-center">
+        {!recent.length ? (
+          <div className="py-6 text-center">
             <img src="/favicon.svg" width="60" height="60" alt="" className="mx-auto mb-3" />
-            <p className="text-sm font-medium text-primary-700 dark:text-primary-400">
-              {t('아직 기록한 증상이 없어요')}
-            </p>
-            <p className="mt-1 text-xs text-gray-500 dark:text-stone-400">
-              {t('위에서 오늘의 증상을 선택하면 여기에 차곡차곡 보여드려요.')}
-            </p>
+            <p className="font-bold">{t('아직 기록한 증상이 없어요')}</p>
+            <p className="mt-1 text-sm text-[var(--muted)]">{t('위에서 오늘의 증상을 선택하면 여기에 차곡차곡 보여드려요.')}</p>
           </div>
         ) : (
-          <ul className="mt-4 space-y-2">
-            {recentSymptoms.map((entry: SymptomLog) => {
-              const isSelectedDate = entry.logDate === logDate;
+          <ul className="mt-2 divide-y divide-[var(--rule)]">
+            {recent.map((entry) => {
+              const date = dates.format(parseLocalDate(entry.logDate));
+              const active = entry.logDate === logDate;
               return (
-                <li
-                  key={entry.id}
-                  className={`flex flex-col gap-2 rounded-2xl border bg-white px-4 py-3 transition dark:bg-stone-850 sm:flex-row sm:items-center sm:justify-between ${
-                    isSelectedDate
-                      ? 'border-primary-300 ring-1 ring-primary-100 shadow-xs dark:border-primary-500 dark:ring-primary-900/50'
-                      : 'border-primary-100/70 dark:border-stone-800'
-                  }`}
-                >
-                  <div className="flex shrink-0 items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLogDate(entry.logDate);
-                        document.getElementById('symptom-date')?.focus();
-                      }}
-                      title={t('기록 날짜로 선택하기')}
-                      className="text-left text-xs font-medium text-gray-700 transition hover:text-primary-600 hover:underline dark:text-stone-200 dark:hover:text-primary-400"
-                    >
-                      <time dateTime={entry.logDate}>
-                        {formatDate(new Date(`${entry.logDate}T00:00:00`))}
-                      </time>
+                <li key={entry.id} className="py-3 last:pb-0">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2">
+                    <button type="button" className="symptom-log-date" onClick={() => requestDate(entry.logDate, true)}>
+                      <time dateTime={entry.logDate}>{date}</time>
+                      {active && <span>{t('선택 중')}</span>}
                     </button>
-                    {isSelectedDate && (
-                      <span className="rounded-full bg-primary-100/80 px-1.5 py-0.5 text-[10px] font-semibold text-primary-700 dark:bg-primary-950 dark:text-primary-300 dark:ring-1 dark:ring-primary-800/60">
-                        {t('선택 중')}
-                      </span>
-                    )}
+                    <div className="ml-auto flex items-center gap-3">
+                      <button type="button" className="text-link" aria-label={t('{date} 증상 기록 수정', { date })}
+                        onClick={() => requestDate(entry.logDate, true)}>
+                        <Pencil size={16} aria-hidden="true" />{t('수정')}
+                      </button>
+                      <button type="button" className="reset-link justify-center" aria-label={t('{date} 증상 기록 전체 삭제', { date })}
+                        onClick={() => setDialog({ type: 'delete', entry })}>
+                        <Trash2 size={16} aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(entry.symptoms ?? []).map((symptom) => (
-                      <span
-                        key={symptom}
-                        className="group/tag inline-flex items-center gap-1 rounded-full bg-primary-50 py-1 pl-2.5 pr-1.5 text-[11px] font-medium text-primary-700 ring-1 ring-primary-100/60 transition hover:bg-primary-100/60 dark:bg-primary-950/80 dark:text-primary-300 dark:ring-primary-800/60 dark:hover:bg-primary-900/80"
-                      >
-                        <SymptomEmoji symptom={symptom} className="h-4 w-4" />
-                        <span>{t(SYMPTOM_BY_ID[symptom].label)}</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setModalTarget({
-                              type: 'single',
-                              id: entry.id,
-                              logDate: entry.logDate,
-                              symptoms: [symptom],
-                              symptom,
-                            })
-                          }
-                          className="rounded-full p-0.5 text-primary-400 transition hover:bg-rose-100 hover:text-rose-600 dark:text-primary-400 dark:hover:bg-rose-950 dark:hover:text-rose-400"
-                          aria-label={t('{date} {name} 증상 삭제', { date: formatDate(new Date(`${entry.logDate}T00:00:00`)), name: t(SYMPTOM_BY_ID[symptom].label) })}
-                          title={t('{name} 삭제', { name: t(SYMPTOM_BY_ID[symptom].label) })}
-                        >
-                          <X size={11} />
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    {entry.symptoms.map((id) => {
+                      const name = t(SYMPTOM_BY_ID[id].label);
+                      return (
+                        <button key={id} type="button" className="symptom-tag"
+                          aria-label={t('{date} {name} 증상 삭제', { date, name })}
+                          onClick={() => setDialog({ type: 'delete', entry, symptom: id })}>
+                          <SymptomEmoji symptom={id} className="h-5 w-5" />{name}<X size={14} aria-hidden="true" />
                         </button>
-                      </span>
-                    ))}
+                      );
+                    })}
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setModalTarget({
-                        type: 'entry',
-                        id: entry.id,
-                        logDate: entry.logDate,
-                        symptoms: entry.symptoms,
-                      })
-                    }
-                    className="group/btn inline-flex shrink-0 items-center gap-1 self-end rounded-full px-2.5 py-1 text-[11px] font-medium text-gray-400 transition hover:bg-rose-50 hover:text-rose-600 dark:text-stone-400 dark:hover:bg-rose-950/60 dark:hover:text-rose-400 sm:self-auto"
-                    aria-label={t('{date} 증상 기록 전체 삭제', { date: formatDate(new Date(`${entry.logDate}T00:00:00`)) })}
-                  >
-                    <Trash2 size={12} className="transition group-hover/btn:scale-110" />
-                    <span>{t('삭제')}</span>
-                  </button>
                 </li>
               );
             })}
           </ul>
         )}
-
         {logs.length > 5 && (
-          <button
-            type="button"
-            onClick={() => setShowAll((v) => !v)}
-            className="mt-3 flex w-full items-center justify-center gap-1 rounded-2xl border border-dashed border-primary-200 bg-primary-50/40 py-2 text-xs font-medium text-primary-700 transition hover:bg-primary-50 dark:border-stone-800 dark:bg-stone-850/50 dark:text-primary-300 dark:hover:bg-stone-800"
-          >
-            {showAll ? (
-              <>
-                <span>{t('최근 5건만 보기')}</span>
-                <ChevronUp size={14} />
-              </>
-            ) : (
-              <>
-                <span>{t('더보기 ({count}건 더)', { count: logs.length - 5 })}</span>
-                <ChevronDown size={14} />
-              </>
-            )}
+          <button type="button" className="text-link mt-4 w-full justify-center" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+            {showAll ? t('최근 5건만 보기') : t('더보기 ({count}건 더)', { count: logs.length - 5 })}
+            {showAll ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
           </button>
         )}
       </section>
-
-      <DeleteConfirmModal
-        isOpen={Boolean(modalTarget)}
-        onClose={() => setModalTarget(null)}
-        onConfirm={handleConfirmDelete}
-        logDate={modalTarget?.logDate ?? ''}
-        symptoms={modalTarget?.symptoms ?? []}
-        isSingleSymptom={modalTarget?.type === 'single'}
-      />
-
-      {toastMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="app-toast"
-        >
-          <Check size={14} className="text-emerald-400" />
-          <span>{toastMessage}</span>
-        </div>
+      {dialog?.type === 'delete' && (
+        <DeleteConfirmModal
+          isOpen
+          onClose={() => setDialog(null)}
+          onConfirm={confirmDelete}
+          logDate={dialog.entry.logDate}
+          symptoms={dialog.symptom ? [dialog.symptom] : dialog.entry.symptoms}
+          isSingleSymptom={!!dialog.symptom}
+        />
       )}
+      {dialog?.type === 'switch' && (
+        <SheetDialog alert labelledBy="discard-title" describedBy="discard-info" onDismiss={() => setDialog(null)}>
+          <h3 className="text-lg font-extrabold" id="discard-title">{t('저장하지 않고 날짜를 바꿀까요?')}</h3>
+          <p id="discard-info" className="mt-2 text-sm text-[var(--muted)]">{t('지금 바꾼 내용은 사라져요.')}</p>
+          <div className="sheet-actions mt-5 flex gap-2">
+            <button type="button" className="reset-link flex-1 justify-center" onClick={() => setDialog(null)}>{t('계속 작성')}</button>
+            <button type="button" className="save-cycle flex-1" onClick={() => editDate(dialog.date, true)}>{t('날짜 변경')}</button>
+          </div>
+        </SheetDialog>
+      )}
+      {notice && <div role="status" className="app-toast"><Check size={16} />{notice}</div>}
     </>
   );
 }

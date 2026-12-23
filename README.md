@@ -5,8 +5,9 @@
 마지막 생리 시작일과 평균 주기만 알려주면, 다음 생리·배란·가임기를 한눈에 보여주는
 가벼운 웹 앱이에요.
 
-- **별도 증상 관리** — 전용 탭에서 MIT 라이선스의 [Microsoft Fluent UI Emoji](https://github.com/microsoft/fluentui-emoji)로
-  복통·두통·피로 등 오늘의 증상을 여러 개 골라 기록합니다.
+- **증상 관리**: [Microsoft Fluent UI Emoji](https://github.com/microsoft/fluentui-emoji) (MIT)로 표시한
+  어지러움, 복통, 수면, 기분 등 여러 항목을 날짜별로 기록합니다.
+  최근 증상에서 **수정**을 누르면 항목을 추가하거나 뺄 수 있습니다. **취소**를 누르면 저장한 상태로 돌아갑니다.
 - **PWA 웹 푸시 알림 (설정 탭)** — 로그인 회원 전용으로 생리 시작 2일 전, 가임기 시작 1일 전,
   컨디션/증상 기록 리마인더를 PWA 푸시 알림으로 전송하여 앱 재방문과 주기 관리를 돕습니다.
 - **계정 없이 기본 사용** — 기본 주기 계산과 증상 기록은 계정 없이도 브라우저(localStorage) 안에서 바로 사용할 수 있습니다.
@@ -290,8 +291,12 @@ bloom-svc/src/
 유지하며, 서버가 토큰을 `401 Unauthorized`로 거부하거나 사용자가 로그아웃한 경우에만
 저장된 세션을 삭제합니다. JWT 유효기간은 90일입니다.
 `GET /api/cycles`의 `lastPeriodDate`는 `YYYY-MM-DD` 문자열, `savedAt`은 ISO 문자열입니다.
-`PUT /api/symptoms/:id`의 `symptoms`는 `cramps`, `headache`, `fatigue`, `bloating`,
-`mood-swings`, `backache`, `skin-trouble`, `cravings` 중 하나 이상을 담은 배열입니다.
+`PUT /api/symptoms/:id`의 `symptoms` 배열에는 다음 값 중 하나 이상을 중복 없이 넣습니다.
+수정할 때는 해당 날짜에 남길 항목을 모두 보냅니다.
+
+- 몸의 변화: `cramps`, `headache`, `fatigue`, `backache`, `dizziness`, `breast-tenderness`, `swelling`, `skin-trouble`
+- 소화와 수면: `bloating`, `nausea`, `constipation`, `diarrhea`, `cravings`, `appetite-loss`, `insomnia`, `drowsiness`
+- 기분과 활력: `mood-swings`, `anxiety`, `irritability`, `low-mood`, `good`, `energetic`, `happy`, `calm`
 
 데이터 동기화 방식: 로그인 시 주기 기록은 시작일, 증상 기록은 기록일 기준으로 각각
 병합합니다. 서버에 없는 로컬 기록은 자동 업로드되고 저장/삭제는 실시간 반영됩니다.

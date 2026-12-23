@@ -16,7 +16,8 @@ type RemoteStatus = 'local' | 'syncing' | 'synced' | 'error';
 
 interface SymptomState {
   logDate: string;
-  symptoms: SymptomId[];
+  changes: SymptomId[];
+  discardChanges: () => void;
   logs: SymptomLog[];
   remoteStatus: RemoteStatus;
   setLogDate: (date: string) => void;
@@ -28,6 +29,31 @@ interface SymptomState {
 }
 
 export const getTodayDateString = () => format(new Date(), 'yyyy-MM-dd');
+
+// A pending toggle removes a saved item or adds a new one, without mutating the log.
+export function selectedSymptoms(entry: SymptomLog | undefined, changes: SymptomId[]) {
+  if (!entry) return changes;
+  if (!changes.length) return entry.symptoms;
+  return [
+    ...entry.symptoms.filter((id) => !changes.includes(id)),
+    ...changes.filter((id) => !entry.symptoms.includes(id)),
+  ];
+}
+
+function replaceLogs(logs: SymptomLog[]) {
+  const state = useSymptomStore.getState();
+  if (!state.changes.length) {
+    useSymptomStore.setState({ logs });
+    return;
+  }
+  // A sync may already have applied some of the pending selections.
+  const before = state.logs.find((entry) => entry.logDate === state.logDate);
+  const after = logs.find((entry) => entry.logDate === state.logDate);
+  const changes = state.changes.filter((id) =>
+    !!before?.symptoms.includes(id) === !!after?.symptoms.includes(id),
+  );
+  useSymptomStore.setState({ logs, changes });
+}
 
 const createId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -65,7 +91,7 @@ export async function syncSymptomsAfterLogin(): Promise<void> {
     if (!serverByDate.has(entry.logDate)) merged.push(entry);
   }
   merged.sort((a, b) => (a.logDate < b.logDate ? 1 : -1));
-  useSymptomStore.setState({ logs: merged });
+  replaceLogs(merged);
 
   const toUpload = logs.filter((entry) => {
     const remote = serverByDate.get(entry.logDate);
@@ -108,7 +134,7 @@ export function migrateLegacyLocalSymptoms(): void {
     const logs = [...logsByDate.values()].sort((a, b) =>
       a.logDate < b.logDate ? 1 : -1,
     );
-    useSymptomStore.setState({ logs });
+    replaceLogs(logs);
   } catch {
     // 손상된 이전 저장값은 건너뛰고 새 증상 기록을 시작합니다.
   } finally {
@@ -120,52 +146,45 @@ export const useSymptomStore = create<SymptomState>()(
   persist(
     (set, get) => ({
       logDate: getTodayDateString(),
-      symptoms: [],
+      changes: [],
       logs: [],
       remoteStatus: 'local',
       setLogDate: (date) => {
-        set({ logDate: date, symptoms: [] });
+        if (date !== get().logDate) set({ logDate: date, changes: [] });
       },
+      discardChanges: () => set({ changes: [] }),
       toggleSymptom: (symptom) => {
-        const { logDate, logs, symptoms } = get();
-        const recordedForDate = logs
-          .filter((entry) => entry.logDate === logDate)
-          .flatMap((entry) => entry.symptoms);
-        if (recordedForDate.includes(symptom)) return;
+        const { changes } = get();
         set({
-          symptoms: symptoms.includes(symptom)
-            ? symptoms.filter((item) => item !== symptom)
-            : [...symptoms, symptom],
+          changes: changes.includes(symptom)
+            ? changes.filter((item) => item !== symptom)
+            : [...changes, symptom],
         });
       },
       saveLog: () => {
-        const { logDate, symptoms, logs } = get();
-        if (symptoms.length === 0) return;
+        const { logDate, changes, logs } = get();
+        if (!changes.length) return;
         const existing = logs.find((entry) => entry.logDate === logDate);
-        const existingSymptoms = existing?.symptoms ?? [];
-        const newSymptoms = symptoms.filter((s) => !existingSymptoms.includes(s));
-        if (newSymptoms.length === 0) {
-          set({ symptoms: [] });
-          return;
-        }
-        const combinedSymptoms = [...existingSymptoms, ...newSymptoms];
+        const symptoms = selectedSymptoms(existing, changes);
+        if (!symptoms.length) return; // Deleting the day requires confirmation.
         const entry: SymptomLog = {
           id: existing?.id ?? createId(),
           logDate,
-          symptoms: combinedSymptoms,
+          symptoms,
           savedAt: new Date().toISOString(),
         };
-        const others = existing
-          ? logs.filter((item) => item.id !== existing.id)
-          : logs;
-        const updatedLogs = [entry, ...others].sort((a, b) =>
-          a.logDate < b.logDate ? 1 : -1,
-        );
-        set({ logs: updatedLogs, symptoms: [] });
+        const updatedLogs = existing
+          ? logs.map((log) => log === existing ? entry : log)
+          : [entry, ...logs].sort((a, b) => b.logDate.localeCompare(a.logDate));
+        set({ logs: updatedLogs, changes: [] });
         pushToServer(entry);
       },
       removeLog: (id) => {
-        set({ logs: get().logs.filter((entry) => entry.id !== id) });
+        const { logs, logDate, changes } = get();
+        set({
+          logs: logs.filter((entry) => entry.id !== id),
+          changes: logs.some((entry) => entry.id === id && entry.logDate === logDate) ? [] : changes,
+        });
         removeFromServer(id);
       },
       removeSymptomFromLog: (id, symptom) => {
@@ -174,7 +193,7 @@ export const useSymptomStore = create<SymptomState>()(
         if (!target) return;
         const remaining = target.symptoms.filter((item) => item !== symptom);
         if (remaining.length === 0) {
-          set({ logs: logs.filter((entry) => entry.id !== id) });
+          replaceLogs(logs.filter((entry) => entry.id !== id));
           removeFromServer(id);
         } else {
           const updated: SymptomLog = {
@@ -185,7 +204,7 @@ export const useSymptomStore = create<SymptomState>()(
           const updatedLogs = logs.map((entry) =>
             entry.id === id ? updated : entry,
           );
-          set({ logs: updatedLogs });
+          replaceLogs(updatedLogs);
           pushToServer(updated);
         }
       },
@@ -196,7 +215,7 @@ export const useSymptomStore = create<SymptomState>()(
       onRehydrateStorage: () => (state) => {
         if (!state) return;
         state.logDate = getTodayDateString();
-        state.symptoms = [];
+        state.changes = [];
       },
       partialize: (state) => ({
         logs: state.logs,
