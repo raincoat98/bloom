@@ -18,6 +18,22 @@ const SYMPTOM_IDS = [
   'backache',
   'skin-trouble',
   'cravings',
+  'good',
+  'energetic',
+  'happy',
+  'calm',
+  'dizziness',
+  'breast-tenderness',
+  'swelling',
+  'nausea',
+  'constipation',
+  'diarrhea',
+  'appetite-loss',
+  'insomnia',
+  'drowsiness',
+  'anxiety',
+  'irritability',
+  'low-mood',
 ] as const;
 
 export class SymptomLogDto {

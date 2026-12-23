@@ -268,6 +268,92 @@ main.shell:not(:has(.diary)) { max-width: 52rem; }
   pointer-events: none;
 }
 
+.symptom-tracker, .symptom-logs { overflow-wrap: anywhere; }
+.symptom-date {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  max-width: 25rem;
+  margin: .875rem auto;
+  gap: .5rem;
+}
+.symptom-date > button {
+  display: grid;
+  place-items: center;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--berry);
+}
+.symptom-date > button:hover, .symptom-date > button:active { background: var(--hover); }
+#symptom-date { scroll-margin-top: 6.5rem; justify-content: center; text-align: center; text-wrap: balance; }
+.symptom-group { min-width: 0; margin-top: 1.25rem; }
+.symptom-group legend { font-weight: 800; margin-bottom: .5rem; }
+.symptom-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: .375rem;
+}
+.symptom-grid button {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  min-height: 4.875rem;
+  padding: .5rem .125rem;
+  gap: .375rem;
+  border: 1px solid transparent;
+  border-radius: .875rem;
+  font-size: .875rem;
+  font-weight: 650;
+  line-height: 1.3;
+  word-break: keep-all;
+  scroll-margin-block: 1rem 5rem;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out, transform 160ms ease-out;
+}
+.symptom-grid button:hover { background: var(--hover); }
+.symptom-grid button:active { transform: scale(.96); }
+.symptom-grid button[aria-pressed=true] {
+  background: var(--petal);
+  color: var(--petal-ink);
+  border-color: var(--berry);
+}
+.symptom-check {
+  position: absolute;
+  top: .25rem;
+  right: .25rem;
+  padding: .125rem;
+  background: var(--berry);
+  color: var(--paper);
+  border-radius: 50%;
+}
+.symptom-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 1rem;
+  background: var(--paper);
+}
+.symptom-actions > span { margin-right: auto; }
+.symptom-actions .save-cycle { min-width: 12rem; padding: .5rem 1rem; }
+.symptom-actions .save-cycle:disabled { background: var(--rule); color: var(--muted); transform: none; }
+.symptom-log-date, .symptom-tag { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; }
+.symptom-log-date { font-weight: 750; text-align: left; }
+.symptom-log-date:hover time { text-decoration: underline; }
+.symptom-log-date span { color: var(--berry); font-size: .8125rem; }
+.symptom-logs .reset-link { min-width: 2.75rem; min-height: 2.75rem; }
+.symptom-tag {
+  padding: .375rem .75rem;
+  background: var(--ground);
+  border-radius: .875rem;
+  font-weight: 650;
+  font-size: .875rem;
+}
+.symptom-tag svg:last-child { color: var(--muted); }
+.symptom-tag:hover { background: var(--hover); color: var(--berry); }
+
 html:has(.sheet-dialog[open]) { overflow-y: hidden; }
 .sheet-dialog {
   position: fixed;
@@ -533,17 +619,16 @@ html:has(.sheet-dialog[open]) { overflow-y: hidden; }
   .cycle-input :is(.reset-link, .text-link) { flex: none; font-size: .875rem; }
   .cycle-input .date-control > div:first-child { flex-wrap: wrap; gap: 0 .5rem; }
   .cycle-input .length-controls { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
-  .symptom-tracker, .symptom-logs, .history-page { overflow-wrap: anywhere; }
-  .symptom-tracker button[aria-pressed] { min-height: 5rem; padding: .5rem .125rem; }
-  .symptom-tracker button[aria-pressed] > span { font-size: .75rem; }
-  .symptom-tracker button[aria-pressed] > span:last-child { font-size: .625rem; }
-  .symptom-actions:has(button:enabled, [role=status]) {
+  .history-page { overflow-wrap: anywhere; }
+  .symptom-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .symptom-actions { gap: .75rem; }
+  .symptom-actions:has(button:enabled) {
     position: sticky;
     bottom: var(--tab-offset);
     padding-block: .625rem;
-    background: var(--paper);
   }
-  .symptom-actions button { min-height: 3rem; font-size: 1rem; }
+  .symptom-actions .reset-link { min-width: 2.75rem; justify-content: center; font-size: .875rem; }
+  .symptom-actions .save-cycle { min-width: 0; flex: 1; padding-inline: .5rem; }
   :where(main .paper) :is(a, select, button):where(:not([role=switch], [aria-pressed])) { min-height: 2.75rem; }
   .history-page button { min-height: 2.75rem; }
   .history-page .history-notice {
@@ -556,10 +641,6 @@ html:has(.sheet-dialog[open]) { overflow-y: hidden; }
     font-size: .875rem;
     pointer-events: none;
   }
-  .symptom-logs button { min-width: 2.75rem; font-size: .8125rem; }
-  .symptom-logs button svg { width: 1rem; height: 1rem; margin-inline: auto; }
-  .symptom-logs li span:has(> button) { padding-block: 0; padding-right: 0; font-size: .8125rem; }
-  .symptom-logs li span > button { display: grid; place-items: center; }
   main .paper :is(input:not([type=range]), select) { font-size: 1rem; }
   main .paper select { width: 100%; }
   main .paper [role=switch]::after { content: ''; position: absolute; inset: 50% 0 auto; height: 2.75rem; transform: translateY(-50%); }
@@ -569,6 +650,12 @@ html:has(.sheet-dialog[open]) { overflow-y: hidden; }
 @media (max-width: 30rem) {
   :root { --inset: 1.125rem; --gap: .875rem; }
   .paper, .forecast { border-radius: 1.25rem; }
+  .symptom-date { gap: .125rem; margin-block: .5rem .875rem; }
+  #symptom-date { padding-inline: .375rem; font-size: .9375rem; }
+  .symptom-grid { gap: .25rem; }
+  .symptom-grid button { font-size: .8125rem; }
+  .symptom-actions { gap: .5rem; }
+  .symptom-check { top: .125rem; right: .125rem; }
   .countdown { font-size: 3rem; }
   .forecast time { font-size: .875rem; }
   .forecast-copy h2 { font-size: .9375rem; }
@@ -586,8 +673,21 @@ html:has(.sheet-dialog[open]) { overflow-y: hidden; }
   .length-controls { gap: .625rem; }
   .stepper { font-size: .9375rem; }
 }
+@media (max-width: 27rem) {
+  :lang(en) .symptom-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :lang(en) .symptom-grid button {
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+    min-height: 3.375rem;
+    padding: .375rem .625rem .375rem .25rem;
+  }
+  :lang(en) .symptom-grid button > svg:first-child { flex: none; width: 1.5rem; height: 1.5rem; }
+  :lang(en) .symptom-check { top: 0; right: 0; width: .875rem; height: .875rem; }
+}
 @media (max-width: 23rem) {
   :root { --inset: .875rem; --gutter: .625rem; }
+  #symptom-date { font-size: .875rem; gap: .25rem; }
   .forecast-status { gap: .375rem; font-size: .75rem; }
   .forecast-status button { font-size: .8125rem; padding-inline: .125rem; }
   .forecast time { font-size: .8125rem; }
