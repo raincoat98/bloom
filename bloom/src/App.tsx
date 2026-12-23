@@ -44,20 +44,22 @@ function App() {
     initLanguage();
     migrateLegacyLocalSymptoms();
     void refresh();
-    void useNotificationStore.getState().init();
     return cleanupTheme;
   }, [refresh]);
   // 로그인 직후 로컬 기록과 서버 기록을 병합한다
   useEffect(() => {
+    const notifications = useNotificationStore.getState().init();
     if (!userId) return;
     useCycleStore.getState().setRemoteStatus('syncing');
     useSymptomStore.getState().setRemoteStatus('syncing');
-    Promise.all([syncAfterLogin(), syncSymptomsAfterLogin()]).catch(() => {
-      useCycleStore.getState().setRemoteStatus('error');
-      useSymptomStore.getState().setRemoteStatus('error');
-    });
-    const { lastPeriodDate, cycleLength, periodLength } = useCycleStore.getState();
-    void useNotificationStore.getState().syncCycle({ lastPeriodDate, cycleLength, periodLength });
+    let active = true;
+    Promise.all([syncAfterLogin(), notifications]).then(() => {
+      if (!active) return;
+      const { lastPeriodDate, cycleLength, periodLength } = useCycleStore.getState();
+      return useNotificationStore.getState().syncCycle({ lastPeriodDate, cycleLength, periodLength });
+    }).catch(() => useCycleStore.getState().setRemoteStatus('error'));
+    syncSymptomsAfterLogin().catch(() => useSymptomStore.getState().setRemoteStatus('error'));
+    return () => { active = false; };
   }, [userId]);
 
   return (

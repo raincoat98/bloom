@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as ApiModule from '../lib/api';
 import { setAuthToken } from '../lib/token';
 
@@ -32,6 +32,10 @@ beforeEach(() => {
       periodBefore: true,
       fertileBefore: true,
       symptomReminder: true,
+      periodTime: '09:00',
+      fertileTime: '09:00',
+      symptomTime: '20:00',
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     },
     isLoading: false,
     error: null,
@@ -42,6 +46,47 @@ beforeEach(() => {
 });
 
 describe('notificationStore', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('preserves disabled reminders when loading an older local schedule', async () => {
+    localStorage.setItem('bloom-notifications', JSON.stringify({
+      state: { preferences: { periodBefore: false, symptomReminder: false } }, version: 0,
+    }));
+    await useNotificationStore.persist.rehydrate();
+    expect(useNotificationStore.getState().preferences).toMatchObject({
+      periodBefore: false, symptomReminder: false, fertileTime: '09:00', symptomTime: '20:00',
+    });
+  });
+
+  it('restores the device schedule, keeps failed edits out of the saved times and allows retry', async () => {
+    const sub = {
+      endpoint: 'https://example.com/device',
+      toJSON: () => ({ keys: { p256dh: 'key', auth: 'auth' } }),
+    };
+    vi.stubGlobal('Notification', { permission: 'granted' });
+    vi.stubGlobal('PushManager', {});
+    vi.stubGlobal('navigator', {
+      serviceWorker: { getRegistration: async () => ({ pushManager: { getSubscription: async () => sub } }) },
+    });
+    mockApi.getStatus.mockResolvedValueOnce({
+      subscribed: true, preferences: { periodTime: '10:32', fertileBefore: false },
+    });
+    const store = useNotificationStore.getState();
+    await store.init();
+    mockApi.subscribe.mockRejectedValueOnce(new Error('offline'));
+    expect(await store.updatePreferences({ periodTime: '12:15' })).toBe(false);
+    expect(useNotificationStore.getState().preferences.periodTime).toBe('10:32');
+    expect(useNotificationStore.getState().error).toContain('저장하지 못했어요');
+    mockApi.subscribe.mockResolvedValueOnce({ ok: true });
+    expect(await store.updatePreferences({ periodTime: '12:15' })).toBe(true);
+    const saved = JSON.parse(localStorage.getItem('bloom-notifications') ?? '{}');
+    expect(saved.state.preferences).toMatchObject({ periodTime: '12:15', fertileBefore: false });
+    expect(mockApi.subscribe.mock.lastCall?.[0].preferences).toEqual(saved.state.preferences);
+    mockApi.getStatus.mockResolvedValueOnce({ subscribed: false });
+    await store.init();
+    expect(useNotificationStore.getState().isSubscribed).toBe(false);
+  });
+
   it('requires login before enabling notifications', async () => {
     setAuthToken(null);
     const success = await useNotificationStore.getState().enableNotifications();
@@ -70,6 +115,14 @@ describe('notificationStore', () => {
     expect(useNotificationStore.getState().bannerDismissed).toBe(true);
     const stored = JSON.parse(localStorage.getItem('bloom-notifications') ?? '{}');
     expect(stored.state.bannerDismissed).toBe(true);
+  });
+
+  it('does not report that notifications are off when neither side confirmed removal', async () => {
+    useNotificationStore.setState({ isSubscribed: true, endpoint: 'https://example.com/device' });
+    mockApi.unsubscribe.mockRejectedValueOnce(new Error('offline'));
+    expect(await useNotificationStore.getState().disableNotifications()).toBe(false);
+    expect(useNotificationStore.getState().isSubscribed).toBe(true);
+    expect(useNotificationStore.getState().error).toContain('끄지 못했어요');
   });
 
   it('handles disableNotifications cleanly', async () => {

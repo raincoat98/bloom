@@ -124,6 +124,16 @@ export const migrations: Migration[] = [
       CREATE INDEX idx_push_subs_endpoint ON push_subscriptions (endpoint);
     `,
   },
+  {
+    version: 5,
+    sql: `
+      ALTER TABLE push_subscriptions
+        ADD COLUMN period_time time NOT NULL DEFAULT '09:00',
+        ADD COLUMN fertile_time time NOT NULL DEFAULT '09:00',
+        ADD COLUMN symptom_time time NOT NULL DEFAULT '20:00',
+        ADD COLUMN time_zone text NOT NULL DEFAULT 'Asia/Seoul';
+    `,
+  },
 ];
 
 export async function migrate(pool: Pool): Promise<void> {

@@ -119,6 +119,7 @@ check "빈 증상 400" "400" "$(status -X PUT "$BASE/api/symptoms/s9" "${AUTHZ[@
 check "지원하지 않는 증상 400" "400" "$(status -X PUT "$BASE/api/symptoms/s9" "${AUTHZ[@]}" -d '{"logDate":"2026-09-05","symptoms":["unknown"]}')"
 
 echo "== 5. 웹 푸시 알림 =="
+(cd bloom-svc && TEST_DATABASE_URL="$DB_URL_LOCAL" node --test test/push.test.js) || FAILS=$((FAILS+1))
 VAPID_RES=$(curl -s "$BASE/api/push/vapid-public-key")
 check "VAPID 공개키 조회" "true" "$(echo "$VAPID_RES" | jget 'Boolean(j.publicKey && j.publicKey.length > 20)')"
 check "비로그인 푸시 구독 차단 401" "401" "$(status -X POST "$BASE/api/push/subscribe" "${AUTH[@]}" -d '{"endpoint":"mock://ep-guest","keys":{"p256dh":"k1","auth":"k2"}}')"
@@ -138,10 +139,11 @@ check "테스트 알림 발송 200" "true" "$(echo "$TEST_PUSH" | jget 'j.ok')"
 check "테스트 알림 타이틀" "Bloom 🌸" "$(echo "$TEST_PUSH" | jget 'j.payload.title')"
 check "테스트 알림 본문" "생리 시작 2일 전이에요. 따뜻한 차 한 잔 어떠세요? 🌸" "$(echo "$TEST_PUSH" | jget 'j.payload.body')"
 
-# 2026-10-27 은 2026-10-01 시작/28일 주기 기준 다음 예정일(10-29) 2일 전 시점
-DISPATCH_RES=$(curl -s -X POST "$BASE/api/push/dispatch" "${AUTH[@]}" -d '{"targetDate":"2026-10-27"}')
-check "스케줄 알림 발송 200" "true" "$(echo "$DISPATCH_RES" | jget 'j.ok')"
-check "2일 전 알림 발송 1건" "1" "$(echo "$DISPATCH_RES" | jget 'j.sent.period')"
+check "비로그인 예약 발송 차단" "401" "$(status -X POST "$BASE/api/push/dispatch" "${AUTH[@]}" -d '{}')"
+DISPATCH_RES=$(curl -s -X POST "$BASE/api/push/dispatch" "${AUTHZ[@]}" -d '{}')
+check "본인 예약 알림 확인" "true" "$(echo "$DISPATCH_RES" | jget 'j.ok')"
+check "생리 알림 시간" "09:00" "$(echo "$STATUS_USER" | jget 'j.preferences.periodTime')"
+check "증상 알림 시간" "20:00" "$(echo "$STATUS_USER" | jget 'j.preferences.symptomTime')"
 
 # 구독 해제
 UNSUB_RES=$(curl -s -X POST "$BASE/api/push/unsubscribe" "${AUTHZ[@]}" -d '{"endpoint":"mock://ep-user"}')

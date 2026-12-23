@@ -89,6 +89,8 @@ export default function SettingsPage() {
         </div>
       </section>
 
+      {user && <NotificationSettings key={user.id} />}
+
       {/* 2. 화면 모드 (다크 모드) 설정 영역 */}
       <section className="paper">
         <div className="flex items-start gap-3 sm:items-center">
@@ -170,10 +172,7 @@ export default function SettingsPage() {
           <option value="zh">简体中文</option>
         </select>
       </section>
-      {/* 2. 웹 푸시 알림 설정 영역 */}
-      {user ? (
-        <NotificationSettings />
-      ) : (
+      {!user && (
         <section className="paper">
           <div className="max-w-xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-100/80 px-3 py-1 text-xs font-semibold text-primary-700 dark:bg-primary-950/80 dark:text-primary-300 dark:ring-1 dark:ring-primary-800/60">
@@ -213,7 +212,7 @@ export default function SettingsPage() {
 
             <div className="mt-6">
               <Link
-                to="/login"
+                to="/login?redirect=/settings"
                 className="inline-flex items-center gap-2 rounded-2xl bg-primary-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-600 active:scale-[0.98]"
               >
                 <LogIn className="h-4 w-4" />

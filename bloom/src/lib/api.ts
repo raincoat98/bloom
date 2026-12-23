@@ -131,6 +131,10 @@ export interface PushPreferences {
   periodBefore?: boolean;
   fertileBefore?: boolean;
   symptomReminder?: boolean;
+  periodTime?: string;
+  fertileTime?: string;
+  symptomTime?: string;
+  timeZone?: string;
 }
 
 export interface PushCycleInfo {
@@ -148,11 +152,7 @@ export interface PushSubscribePayload {
 
 export interface PushStatusResult {
   subscribed: boolean;
-  preferences?: {
-    periodBefore: boolean;
-    fertileBefore: boolean;
-    symptomReminder: boolean;
-  };
+  preferences?: PushPreferences;
   cycleInfo?: PushCycleInfo;
 }
 

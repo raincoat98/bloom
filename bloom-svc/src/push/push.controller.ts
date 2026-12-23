@@ -11,7 +11,6 @@ import {
 } from '@nestjs/common';
 import { AuthGuard, AuthedRequest } from '../auth/auth.guard';
 import {
-  DispatchPushDto,
   SubscribePushDto,
   TestPushDto,
   UnsubscribePushDto,
@@ -54,8 +53,9 @@ export class PushController {
   }
 
   @Post('dispatch')
+  @UseGuards(AuthGuard)
   @HttpCode(HttpStatus.OK)
-  dispatch(@Body() dto: DispatchPushDto) {
-    return this.pushService.dispatchScheduled(dto);
+  dispatch(@Req() req: AuthedRequest) {
+    return this.pushService.dispatchScheduled(req.user.id);
   }
 }

@@ -23,7 +23,7 @@ self.addEventListener('push', (event) => {
       url: payload.url || '/',
       ...payload.data,
     },
-    renotify: true,
+    renotify: false,
   };
 
   event.waitUntil(self.registration.showNotification(payload.title, options));

@@ -35,8 +35,8 @@ export async function getSwRegistration(): Promise<ServiceWorkerRegistration | n
   try {
     const reg = await navigator.serviceWorker.getRegistration();
     if (reg) return reg;
-
-    return await navigator.serviceWorker.ready;
+    // 개발 서버는 서비스 워커를 등록하지 않는다.
+    return import.meta.env.DEV ? null : await navigator.serviceWorker.ready;
   } catch {
     return null;
   }
