@@ -12,15 +12,12 @@ import * as webpush from 'web-push';
 import { config } from '../config';
 import { PG_POOL } from '../database/database.module';
 import {
-  DispatchPushDto,
   SubscribePushDto,
   TestPushDto,
 } from './dto/push.dto';
 import {
   evaluateCycle,
-  formatUtcDate,
   getTodayKst,
-  parseUtcDate,
 } from './cycle-math';
 
 export interface PushSubscriptionRecord {
@@ -35,6 +32,10 @@ export interface PushSubscriptionRecord {
   notify_period_before: boolean;
   notify_fertile_before: boolean;
   notify_symptom_reminder: boolean;
+  period_time: string;
+  fertile_time: string;
+  symptom_time: string;
+  time_zone: string;
   last_notified_period_date: string | null;
   last_notified_fertile_date: string | null;
   last_notified_symptom_date: string | null;
@@ -49,6 +50,35 @@ export interface PushPayload {
   tag?: string;
   data?: Record<string, unknown>;
 }
+
+const reminders = {
+  period: {
+    title: 'Bloom 🌸',
+    body: '생리 시작 2일 전이에요. 따뜻한 차 한 잔 어떠세요? 🌸',
+    url: '/',
+    tag: 'bloom-period-reminder',
+  },
+  fertile: {
+    title: 'Bloom 🌱',
+    body: '내일부터 가임기가 시작돼요 🌱',
+    url: '/',
+    tag: 'bloom-fertile-reminder',
+  },
+  symptom: {
+    title: 'Bloom ✨',
+    body: '오늘 하루 컨디션은 어떠셨나요? 증상을 기록해 보세요 ✨',
+    url: '/symptoms',
+    tag: 'bloom-symptom-reminder',
+  },
+};
+
+type DueSubscription = PushSubscriptionRecord & {
+  revision: string;
+  local_date: string;
+  period_due: boolean;
+  fertile_due: boolean;
+  symptom_due: boolean;
+};
 
 @Injectable()
 export class PushService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -89,25 +119,19 @@ export class PushService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   onApplicationBootstrap() {
-    // 1시간마다 주기 기반 웹 푸시 알림 체크 및 자동 발송
-    const ONE_HOUR = 60 * 60 * 1000;
-    this.schedulerTimer = setInterval(() => {
+    const tick = () => {
+      // 서버 시작 시각과 무관하게 매분 경계에 실행하고 같은 분 안에서 한 번 더 확인한다.
+      this.schedulerTimer = setTimeout(tick, 30_000 - Date.now() % 30_000);
       this.dispatchScheduled().catch((err) => {
         this.logger.error(`[push] Scheduled dispatch error: ${err.message}`);
       });
-    }, ONE_HOUR);
-
-    // 부팅 10초 후 첫 자동 체크 실행
-    setTimeout(() => {
-      this.dispatchScheduled().catch((err) => {
-        this.logger.error(`[push] Initial dispatch error: ${err.message}`);
-      });
-    }, 10_000);
+    };
+    tick();
   }
 
   onModuleDestroy() {
     if (this.schedulerTimer) {
-      clearInterval(this.schedulerTimer);
+      clearTimeout(this.schedulerTimer);
       this.schedulerTimer = null;
     }
   }
@@ -146,18 +170,24 @@ export class PushService implements OnApplicationBootstrap, OnModuleDestroy {
       }
     }
 
-    const notifyPeriodBefore = dto.preferences?.periodBefore ?? true;
-    const notifyFertileBefore = dto.preferences?.fertileBefore ?? true;
-    const notifySymptomReminder = dto.preferences?.symptomReminder ?? true;
+    const prefs = dto.preferences;
+    if (prefs?.timeZone) {
+      // 브라우저와 DB의 시간대 목록이 다를 때 한 기기가 전체 발송을 막지 않게 한다.
+      const zone = await this.pool.query('SELECT 1 FROM pg_timezone_names WHERE name = $1', [prefs.timeZone]);
+      if (!zone.rowCount) throw new BadRequestException('지원하지 않는 시간대예요.');
+    }
 
     const { rows } = await this.pool.query<PushSubscriptionRecord>(
       `INSERT INTO push_subscriptions (
          id, user_id, endpoint, p256dh, auth,
          last_period_date, cycle_length, period_length,
          notify_period_before, notify_fertile_before, notify_symptom_reminder,
-         updated_at
+         period_time, fertile_time, symptom_time, time_zone, updated_at
        ) VALUES (
-         $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now()
+         $1, $2, $3, $4, $5, $6, $7, $8,
+         COALESCE($9, true), COALESCE($10, true), COALESCE($11, true),
+         COALESCE($12::time, '09:00'), COALESCE($13::time, '09:00'),
+         COALESCE($14::time, '20:00'), COALESCE($15, 'Asia/Seoul'), now()
        )
        ON CONFLICT (endpoint) DO UPDATE SET
          user_id = EXCLUDED.user_id,
@@ -166,11 +196,17 @@ export class PushService implements OnApplicationBootstrap, OnModuleDestroy {
          last_period_date = COALESCE(EXCLUDED.last_period_date, push_subscriptions.last_period_date),
          cycle_length = COALESCE(EXCLUDED.cycle_length, push_subscriptions.cycle_length),
          period_length = COALESCE(EXCLUDED.period_length, push_subscriptions.period_length),
-         notify_period_before = EXCLUDED.notify_period_before,
-         notify_fertile_before = EXCLUDED.notify_fertile_before,
-         notify_symptom_reminder = EXCLUDED.notify_symptom_reminder,
+         notify_period_before = COALESCE($9, push_subscriptions.notify_period_before),
+         notify_fertile_before = COALESCE($10, push_subscriptions.notify_fertile_before),
+         notify_symptom_reminder = COALESCE($11, push_subscriptions.notify_symptom_reminder),
+         period_time = COALESCE($12, push_subscriptions.period_time),
+         fertile_time = COALESCE($13, push_subscriptions.fertile_time),
+         symptom_time = COALESCE($14, push_subscriptions.symptom_time),
+         time_zone = COALESCE($15, push_subscriptions.time_zone),
          updated_at = now()
        RETURNING id, endpoint, notify_period_before, notify_fertile_before, notify_symptom_reminder,
+                 to_char(period_time, 'HH24:MI') AS period_time, to_char(fertile_time, 'HH24:MI') AS fertile_time,
+                 to_char(symptom_time, 'HH24:MI') AS symptom_time, time_zone,
                  to_char(last_period_date, 'YYYY-MM-DD') AS last_period_date, cycle_length, period_length`,
       [
         id,
@@ -181,9 +217,13 @@ export class PushService implements OnApplicationBootstrap, OnModuleDestroy {
         lastPeriodDate,
         cycleLength,
         periodLength,
-        notifyPeriodBefore,
-        notifyFertileBefore,
-        notifySymptomReminder,
+        prefs?.periodBefore,
+        prefs?.fertileBefore,
+        prefs?.symptomReminder,
+        prefs?.periodTime,
+        prefs?.fertileTime,
+        prefs?.symptomTime,
+        prefs?.timeZone,
       ],
     );
 
@@ -214,6 +254,10 @@ export class PushService implements OnApplicationBootstrap, OnModuleDestroy {
       periodBefore: boolean;
       fertileBefore: boolean;
       symptomReminder: boolean;
+      periodTime: string;
+      fertileTime: string;
+      symptomTime: string;
+      timeZone: string;
     };
     cycleInfo?: {
       lastPeriodDate?: string;
@@ -223,6 +267,8 @@ export class PushService implements OnApplicationBootstrap, OnModuleDestroy {
   }> {
     const { rows } = await this.pool.query<PushSubscriptionRecord>(
       `SELECT endpoint, notify_period_before, notify_fertile_before, notify_symptom_reminder,
+              to_char(period_time, 'HH24:MI') AS period_time, to_char(fertile_time, 'HH24:MI') AS fertile_time,
+              to_char(symptom_time, 'HH24:MI') AS symptom_time, time_zone,
               to_char(last_period_date, 'YYYY-MM-DD') AS last_period_date, cycle_length, period_length
        FROM push_subscriptions
        WHERE user_id = $1 AND (endpoint = $2 OR $2 = '')
@@ -242,6 +288,10 @@ export class PushService implements OnApplicationBootstrap, OnModuleDestroy {
         periodBefore: sub.notify_period_before,
         fertileBefore: sub.notify_fertile_before,
         symptomReminder: sub.notify_symptom_reminder,
+        periodTime: sub.period_time,
+        fertileTime: sub.fertile_time,
+        symptomTime: sub.symptom_time,
+        timeZone: sub.time_zone,
       },
       cycleInfo: {
         lastPeriodDate: sub.last_period_date || undefined,
@@ -256,6 +306,7 @@ export class PushService implements OnApplicationBootstrap, OnModuleDestroy {
     p256dh: string,
     auth: string,
     payload: PushPayload,
+    ttl = 60,
   ): Promise<boolean> {
     // 테스트 또는 더미 엔드포인트인 경우 네트워크 호출 건너뜀
     if (
@@ -276,6 +327,7 @@ export class PushService implements OnApplicationBootstrap, OnModuleDestroy {
           keys: { p256dh, auth },
         },
         JSON.stringify(payload),
+        { TTL: ttl, timeout: 10_000 },
       );
       return true;
     } catch (err: unknown) {
@@ -310,50 +362,14 @@ export class PushService implements OnApplicationBootstrap, OnModuleDestroy {
     }
 
     const sub = rows[0];
-    let payload: PushPayload;
-
-    switch (dto.type) {
-      case 'period':
-        payload = {
-          title: 'Bloom 🌸',
-          body: '생리 시작 2일 전이에요. 따뜻한 차 한 잔 어떠세요? 🌸',
-          url: '/',
-          tag: 'bloom-period-reminder',
-        };
-        break;
-      case 'fertile':
-        payload = {
-          title: 'Bloom 🌱',
-          body: '내일부터 가임기가 시작돼요 🌱',
-          url: '/',
-          tag: 'bloom-fertile-reminder',
-        };
-        break;
-      case 'symptom':
-        payload = {
-          title: 'Bloom ✨',
-          body: '오늘 하루 컨디션은 어떠셨나요? 증상을 기록해 보세요 ✨',
-          url: '/symptoms',
-          tag: 'bloom-symptom-reminder',
-        };
-        break;
-      case 'custom':
-        payload = {
+    const payload = dto.type === 'custom'
+      ? {
           title: dto.title || 'Bloom 🌸',
           body: dto.body || 'Bloom 알림이 성공적으로 연결되었어요!',
           url: dto.url || '/',
           tag: 'bloom-test-notification',
-        };
-        break;
-      default:
-        payload = {
-          title: 'Bloom 🌸',
-          body: '생리 시작 2일 전이에요. 따뜻한 차 한 잔 어떠세요? 🌸',
-          url: '/',
-          tag: 'bloom-period-reminder',
-        };
-        break;
-    }
+        }
+      : reminders[dto.type ?? 'period'];
 
     await this.sendToSubscription(sub.endpoint, sub.p256dh, sub.auth, payload);
 
@@ -364,164 +380,99 @@ export class PushService implements OnApplicationBootstrap, OnModuleDestroy {
     };
   }
 
-  async dispatchScheduled(
-    dto?: DispatchPushDto,
-  ): Promise<{
-    ok: boolean;
-    targetDate: string;
-    evaluated: number;
-    sent: { period: number; fertile: number; symptom: number };
-  }> {
-    const targetDate = dto?.targetDate || getTodayKst();
+  async dispatchScheduled(userId?: string) {
+    const now = new Date();
+    const targetDate = getTodayKst();
+    const expiresAt = now.getTime() + 60_000 - now.getTime() % 60_000;
     const sent = { period: 0, fertile: 0, symptom: 0 };
-
-    const { rows } = await this.pool.query<
-      PushSubscriptionRecord & {
-        db_last_period_date: string | null;
-        db_cycle_length: number | null;
-        db_period_length: number | null;
-      }
-    >(
-      `SELECT s.*,
-              to_char(COALESCE(s.last_period_date, c.last_period_date), 'YYYY-MM-DD') AS calc_last_period_date,
-              COALESCE(s.cycle_length, c.cycle_length) AS calc_cycle_length,
-              COALESCE(s.period_length, c.period_length) AS calc_period_length,
-              to_char(s.last_notified_period_date, 'YYYY-MM-DD') AS str_last_notified_period_date,
-              to_char(s.last_notified_fertile_date, 'YYYY-MM-DD') AS str_last_notified_fertile_date,
-              to_char(s.last_notified_symptom_date, 'YYYY-MM-DD') AS str_last_notified_symptom_date
+    const { rows } = await this.pool.query<DueSubscription>(
+      `SELECT s.id, s.xmin::text AS revision, s.endpoint, s.p256dh, s.auth,
+              to_char(clock.local_now, 'YYYY-MM-DD') AS local_date,
+              to_char(COALESCE(s.last_period_date, c.last_period_date), 'YYYY-MM-DD') AS last_period_date,
+              COALESCE(s.cycle_length, c.cycle_length) AS cycle_length,
+              to_char(s.last_notified_period_date, 'YYYY-MM-DD') AS last_notified_period_date,
+              to_char(s.last_notified_fertile_date, 'YYYY-MM-DD') AS last_notified_fertile_date,
+              to_char(s.last_notified_symptom_date, 'YYYY-MM-DD') AS last_notified_symptom_date,
+              s.notify_period_before AND s.period_time = clock.local_now::time AS period_due,
+              s.notify_fertile_before AND s.fertile_time = clock.local_now::time AS fertile_due,
+              s.notify_symptom_reminder AND s.symptom_time = clock.local_now::time
+                AND s.last_notified_symptom_date IS DISTINCT FROM clock.local_now::date
+                AND NOT EXISTS (SELECT 1 FROM symptom_logs
+                                WHERE user_id = s.user_id AND log_date = clock.local_now::date) AS symptom_due
        FROM push_subscriptions s
+       CROSS JOIN LATERAL (
+         SELECT date_trunc('minute', $1::timestamptz AT TIME ZONE s.time_zone) AS local_now
+       ) clock
        LEFT JOIN LATERAL (
-         SELECT last_period_date, cycle_length, period_length
-         FROM cycles
-         WHERE cycles.user_id = s.user_id
-         ORDER BY saved_at DESC
-         LIMIT 1
+         SELECT last_period_date, cycle_length FROM cycles
+         WHERE user_id = s.user_id AND (s.last_period_date IS NULL OR s.cycle_length IS NULL)
+         ORDER BY saved_at DESC LIMIT 1
        ) c ON true
-       WHERE s.notify_period_before = true
-          OR s.notify_fertile_before = true
-          OR s.notify_symptom_reminder = true`,
+       WHERE s.user_id IS NOT NULL AND ($2::uuid IS NULL OR s.user_id = $2)
+         AND ((s.notify_period_before AND s.period_time = clock.local_now::time)
+           OR (s.notify_fertile_before AND s.fertile_time = clock.local_now::time)
+           OR (s.notify_symptom_reminder AND s.symptom_time = clock.local_now::time))`,
+      [now, userId],
     );
 
-    for (const sub of rows as (typeof rows[0] & {
-      calc_last_period_date: string | null;
-      calc_cycle_length: number | null;
-      str_last_notified_period_date: string | null;
-      str_last_notified_fertile_date: string | null;
-      str_last_notified_symptom_date: string | null;
-    })[]) {
-      // 1. 주기 기반 알림 (생리 시작 2일 전, 가임기 시작 1일 전)
-      if (sub.calc_last_period_date && sub.calc_cycle_length) {
-        const math = evaluateCycle(
-          sub.calc_last_period_date,
-          sub.calc_cycle_length,
-          targetDate,
-        );
-
-        // [시점 1] "생리 시작 2일 전이에요. 따뜻한 차 한 잔 어떠세요? 🌸"
-        if (
-          sub.notify_period_before &&
-          math.daysUntilNextPeriod === 2 &&
-          sub.str_last_notified_period_date !== math.nextPeriodStart
-        ) {
-          const ok = await this.sendToSubscription(
-            sub.endpoint,
-            sub.p256dh,
-            sub.auth,
-            {
-              title: 'Bloom 🌸',
-              body: '생리 시작 2일 전이에요. 따뜻한 차 한 잔 어떠세요? 🌸',
-              url: '/',
-              tag: 'bloom-period-reminder',
-            },
-          );
-          if (ok) {
-            sent.period++;
-            await this.pool.query(
-              `UPDATE push_subscriptions
-               SET last_notified_period_date = $1, updated_at = now()
-               WHERE endpoint = $2`,
-              [math.nextPeriodStart, sub.endpoint],
-            );
-          }
-        }
-
-        // [시점 2] "내일부터 가임기가 시작돼요 🌱"
-        if (
-          sub.notify_fertile_before &&
-          math.daysUntilFertileWindow === 1 &&
-          sub.str_last_notified_fertile_date !== math.fertileWindowStart
-        ) {
-          const ok = await this.sendToSubscription(
-            sub.endpoint,
-            sub.p256dh,
-            sub.auth,
-            {
-              title: 'Bloom 🌱',
-              body: '내일부터 가임기가 시작돼요 🌱',
-              url: '/',
-              tag: 'bloom-fertile-reminder',
-            },
-          );
-          if (ok) {
-            sent.fertile++;
-            await this.pool.query(
-              `UPDATE push_subscriptions
-               SET last_notified_fertile_date = $1, updated_at = now()
-               WHERE endpoint = $2`,
-              [math.fertileWindowStart, sub.endpoint],
-            );
-          }
-        }
+    // 한 기기의 느린 푸시 응답이 다른 기기의 발송을 막지 않도록 동시 요청 수를 제한한다.
+    const queue = rows.values();
+    const deliver = async () => {
+      for (const sub of queue) {
+        if (Date.now() >= expiresAt) return;
+        const kinds = await this.deliverDue(sub, expiresAt);
+        for (const kind of kinds) sent[kind]++;
       }
+    };
+    await Promise.all(Array.from({ length: Math.min(10, rows.length) }, deliver));
+    return { ok: true, targetDate, evaluated: rows.length, sent };
+  }
 
-      // 2. 증상 기록 리마인더 (저녁 시간대 또는 당일 증상 미기록 시)
-      // [시점 3] "오늘 하루 컨디션은 어떠셨나요? 증상을 기록해 보세요 ✨"
-      if (
-        sub.notify_symptom_reminder &&
-        sub.str_last_notified_symptom_date !== targetDate
-      ) {
-        let shouldRemind = true;
-        // 회원의 경우 오늘 이미 증상을 기록했는지 확인
-        if (sub.user_id) {
-          const { rowCount } = await this.pool.query(
-            `SELECT 1 FROM symptom_logs WHERE user_id = $1 AND log_date = $2`,
-            [sub.user_id, targetDate],
-          );
-          if (rowCount && rowCount > 0) {
-            shouldRemind = false;
-          }
-        }
-
-        if (shouldRemind) {
-          const ok = await this.sendToSubscription(
-            sub.endpoint,
-            sub.p256dh,
-            sub.auth,
-            {
-              title: 'Bloom ✨',
-              body: '오늘 하루 컨디션은 어떠셨나요? 증상을 기록해 보세요 ✨',
-              url: '/symptoms',
-              tag: 'bloom-symptom-reminder',
-            },
-          );
-          if (ok) {
-            sent.symptom++;
-            await this.pool.query(
-              `UPDATE push_subscriptions
-               SET last_notified_symptom_date = $1, updated_at = now()
-               WHERE endpoint = $2`,
-              [targetDate, sub.endpoint],
-            );
-          }
-        }
+  private async deliverDue(sub: DueSubscription, expiresAt: number) {
+    const kinds: (keyof typeof reminders)[] = [];
+    let period = sub.last_notified_period_date;
+    let fertile = sub.last_notified_fertile_date;
+    if ((sub.period_due || sub.fertile_due) && sub.last_period_date && sub.cycle_length) {
+      const math = evaluateCycle(sub.last_period_date, sub.cycle_length, sub.local_date);
+      if (sub.period_due && math.daysUntilNextPeriod === 2 && period !== math.nextPeriodStart) {
+        period = math.nextPeriodStart;
+        kinds.push('period');
+      }
+      if (sub.fertile_due && math.daysUntilFertileWindow === 1 && fertile !== math.fertileWindowStart) {
+        fertile = math.fertileWindowStart;
+        kinds.push('fertile');
       }
     }
+    if (sub.symptom_due) kinds.push('symptom');
+    if (!kinds.length) return [];
 
-    return {
-      ok: true,
-      targetDate,
-      evaluated: rows.length,
-      sent,
+    // 읽은 버전과 같은 행만 선점한다. 다른 실행이나 설정 변경이 먼저 반영되면 건너뛴다.
+    const mark = `UPDATE push_subscriptions
+                  SET last_notified_period_date = $1, last_notified_fertile_date = $2,
+                      last_notified_symptom_date = $3
+                  WHERE id = $4 AND xmin::text = $5 RETURNING xmin::text AS revision`;
+    const claim = await this.pool.query<{ revision: string }>(mark, [
+      period, fertile, sub.symptom_due ? sub.local_date : sub.last_notified_symptom_date,
+      sub.id, sub.revision,
+    ]);
+    if (!claim.rowCount) return [];
+
+    const payload = kinds.length === 1 ? reminders[kinds[0]] : {
+      title: 'Bloom',
+      body: kinds.map((kind) => reminders[kind].body).join('\n'),
+      tag: 'bloom-combined-reminder',
+      url: sub.symptom_due ? '/symptoms' : '/',
     };
+    const remaining = expiresAt - Date.now();
+    if (remaining > 0 && await this.sendToSubscription(
+      sub.endpoint, sub.p256dh, sub.auth, { ...payload, tag: `${payload.tag}-${sub.local_date}` },
+      Math.floor(remaining / 1000),
+    )) return kinds;
+
+    await this.pool.query(mark, [
+      sub.last_notified_period_date, sub.last_notified_fertile_date, sub.last_notified_symptom_date,
+      sub.id, claim.rows[0].revision,
+    ]);
+    return [];
   }
 }

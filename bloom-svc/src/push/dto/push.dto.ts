@@ -1,6 +1,6 @@
 import {
   IsBoolean,
-  IsEnum,
+  IsTimeZone,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -24,6 +24,8 @@ export class PushKeysDto {
   auth!: string;
 }
 
+const clockTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
 export class PushPreferencesDto {
   @IsOptional()
   @IsBoolean()
@@ -36,6 +38,22 @@ export class PushPreferencesDto {
   @IsOptional()
   @IsBoolean()
   symptomReminder?: boolean;
+
+  @IsOptional()
+  @Matches(clockTime)
+  periodTime?: string;
+
+  @IsOptional()
+  @Matches(clockTime)
+  fertileTime?: string;
+
+  @IsOptional()
+  @Matches(clockTime)
+  symptomTime?: string;
+
+  @IsOptional()
+  @IsTimeZone()
+  timeZone?: string;
 }
 
 export class PushCycleInfoDto {
@@ -107,8 +125,3 @@ export class TestPushDto {
   url?: string;
 }
 
-export class DispatchPushDto {
-  @IsOptional()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: '날짜 형식이 올바르지 않아요.' })
-  targetDate?: string;
-}

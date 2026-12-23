@@ -1,287 +1,126 @@
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Bell,
-  BellRing,
-  Check,
-  Info,
-} from 'lucide-react';
-import { useAuthStore } from '../store/authStore';
+import { useState, type FormEvent } from 'react';
+import { Bell, BellRing, Check, Moon, Info } from 'lucide-react';
 import { useCycleStore } from '../store/cycleStore';
-import { useNotificationStore } from '../store/notificationStore';
+import { useNotificationStore, type NotificationPreferences } from '../store/notificationStore';
 import { useI18n } from '../i18n';
+
+const reminders = [
+  { key: 'periodBefore', time: 'periodTime', title: '생리 시작 2일 전 알림', color: 'var(--rose-dot)' },
+  { key: 'fertileBefore', time: 'fertileTime', title: '가임기 시작 1일 전 알림', color: 'var(--leaf-dot)' },
+  { key: 'symptomReminder', time: 'symptomTime', title: '컨디션 및 증상 기록 리마인더', color: 'var(--iris-dot)' },
+] as const;
 
 export default function NotificationSettings() {
   const { t } = useI18n();
   const {
-    isSupported,
-    permission,
-    isSubscribed,
-    preferences,
-    isLoading,
-    error,
-    successMessage,
-    enableNotifications,
-    disableNotifications,
-    updatePreferences,
-    clearMessages,
+    isSupported, permission, isSubscribed, preferences, isLoading, error, successMessage, syncFailed,
+    enableNotifications, disableNotifications, updatePreferences, clearMessages, init,
   } = useNotificationStore();
+  const [draft, setDraft] = useState<NotificationPreferences | null>(null);
+  const values = draft ?? preferences;
+  const times = reminders.filter(({ key }) => values[key]).map(({ time }) => values[time]);
+  const night = times.some((time) => time && (time < '07:00' || time >= '22:00'));
+  const dirty = reminders.some(({ key, time }) => values[key] !== preferences[key] || values[time] !== preferences[time]);
+  const blocked = !isSupported || permission === 'denied';
+  const BellIcon = isSubscribed ? BellRing : Bell;
 
-  const { user } = useAuthStore();
-  const navigate = useNavigate();
-  const { lastPeriodDate, cycleLength, periodLength } = useCycleStore();
-
-  const cycleInfo = {
-    lastPeriodDate,
-    cycleLength,
-    periodLength,
-  };
-
-  const handleToggleSubscribe = async () => {
+  function change(patch: Partial<NotificationPreferences>) {
     clearMessages();
-    if (!user) {
-      navigate('/login');
-      return;
-    }
-    if (isSubscribed) {
-      await disableNotifications();
-    } else {
-      await enableNotifications(cycleInfo);
-    }
-  };
+    setDraft({ ...values, ...patch });
+  }
 
-  const handleTogglePref = (key: keyof typeof preferences) => {
-    updatePreferences({ [key]: !preferences[key] }, cycleInfo);
-  };
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isLoading || blocked || syncFailed || !times.length) return;
+    const { lastPeriodDate, cycleLength, periodLength } = useCycleStore.getState();
+    const cycleInfo = { lastPeriodDate, cycleLength, periodLength };
+    const saved = isSubscribed
+      ? await updatePreferences(values, cycleInfo)
+      : await enableNotifications(cycleInfo, values);
+    if (saved) setDraft(null);
+  }
 
   return (
-    <section className="paper">
-      <div className="flex items-center justify-between gap-3 sm:gap-4">
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div
-            className={`flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-2xl ${
-              isSubscribed
-                ? 'bg-primary-50 text-primary-600 ring-2 ring-primary-200 dark:bg-primary-950/80 dark:text-primary-300 dark:ring-stone-700'
-                : 'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400'
-            }`}
-          >
-            {isSubscribed ? (
-              <BellRing className="h-5 w-5" />
-            ) : (
-              <Bell className="h-5 w-5" />
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <h2 className="font-display text-base font-bold text-gray-900 dark:text-white sm:text-lg">
-                {t('주기 알림')}
-              </h2>
-              {isSubscribed ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/80 dark:text-emerald-300 dark:ring-1 dark:ring-emerald-800/60">
-                  <Check className="h-3 w-3" />
-                  {t('켜짐')}
-                </span>
-              ) : (
-                <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600 dark:bg-stone-800 dark:text-stone-300 dark:ring-1 dark:ring-stone-700/60">
-                  {t('꺼짐')}
-                </span>
-              )}
-            </div>
-            <p className="mt-0.5 text-xs text-gray-600 dark:text-stone-400 sm:text-sm">
-              {t('주요 시점에 부드러운 알림으로 소중한 주기를 챙겨드려요 🌸')}
-            </p>
-          </div>
+    <section className="paper" aria-labelledby="reminder-title">
+      <div className="flex items-center gap-3">
+        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--hover)] text-[var(--berry)]">
+          <BellIcon size={21} aria-hidden="true" />
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={handleToggleSubscribe}
-            disabled={isLoading || !isSupported}
-            className={`relative inline-flex h-8 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
-              isSubscribed ? 'bg-primary-500' : 'bg-gray-200 dark:bg-stone-700'
-            }`}
-            role="switch"
-            aria-checked={isSubscribed}
-            aria-label={t('푸시 알림 켜기/끄기')}
-          >
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none inline-block h-7 w-7 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                isSubscribed ? 'translate-x-6' : 'translate-x-0'
-              }`}
-            />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <h2 id="reminder-title" className="text-lg font-extrabold">{t('주기 알림')}</h2>
+            <span className={`text-sm font-bold ${isSubscribed ? 'text-[var(--leaf-ink)]' : 'text-[var(--muted)]'}`}>
+              {t(isLoading ? '처리 중' : syncFailed ? '확인 필요' : isSubscribed ? '켜짐' : '꺼짐')}
+            </span>
+          </div>
+          <p className="break-words text-sm text-[var(--muted)]">
+            {t('알림 시간대: {zone}', { zone: values.timeZone })}
+          </p>
+        </div>
+        {isSubscribed && (
+          <button type="button" className="min-h-11 max-w-[35%] text-sm font-bold text-[var(--berry)] hover:underline disabled:opacity-50"
+            disabled={isLoading} onClick={async () => { if (await disableNotifications()) setDraft(null); }}>
+            {t('모두 끄기')}
           </button>
-        </div>
+        )}
       </div>
 
-      {!user && (
-        <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl bg-primary-50/80 p-3.5 text-xs text-primary-900 ring-1 ring-primary-100 dark:bg-stone-800 dark:text-stone-200 dark:ring-stone-700">
-          <span className="break-keep">{t('알림을 켜고 관리하려면 먼저 로그인해 주세요 🌸')}</span>
-          <Link
-            to="/login"
-            className="shrink-0 self-start sm:self-auto rounded-xl bg-primary-500 px-3 py-1.5 font-semibold text-white shadow-sm transition hover:bg-primary-600"
-          >
-            {t('로그인하기')}
-          </Link>
-        </div>
+      {blocked && (
+        <p className="mt-4 text-sm text-[var(--muted)]">
+          {isSupported ? t('브라우저에서 알림을 차단했어요. 사이트 설정에서 알림을 허용한 뒤 다시 확인해 주세요.')
+            : t('현재 브라우저에서는 알림을 지원하지 않아요. 모바일에서는 홈 화면에 추가 후 열어주세요.')}
+          {!isSupported && <span className="mt-1 block">{t('iOS 16.4 이상에서는 Safari 하단 [공유] > [홈 화면에 추가]로 앱을 설치한 후 실행하시면 알림을 받을 수 있어요.')}</span>}
+        </p>
       )}
-
-      {/* 안내 및 오류/성공 메시지 */}
-      {error && (
-        <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-rose-50 p-3 text-xs text-rose-800 ring-1 ring-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800 sm:text-sm">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
-          <div className="flex-1">{error}</div>
-        </div>
-      )}
-
-      {successMessage && (
-        <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-emerald-50 p-3 text-xs text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800 sm:text-sm">
-          <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-          <div className="flex-1">{successMessage}</div>
-        </div>
-      )}
-
-      {permission === 'denied' && (
-        <div className="mt-4 rounded-2xl bg-amber-50 p-3.5 text-xs text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800">
-          <p className="font-semibold">{t('⚠️ 브라우저 알림 권한이 차단되어 있어요')}</p>
-          <p className="mt-1">
-            {t('주소창 좌측의 자물쇠/설정 아이콘을 눌러 [알림]을 허용으로 변경한 뒤 다시 시도해 주세요.')}
-          </p>
-        </div>
-      )}
-
-      {!isSupported && (
-        <div className="mt-4 rounded-2xl bg-stone-100 p-3.5 text-xs text-stone-700 dark:bg-stone-800 dark:text-stone-300">
-          <p className="font-semibold">{t('📱 모바일 Safari(iOS) 이용 팁')}</p>
-          <p className="mt-1">
-            {t('iOS 16.4 이상에서는 Safari 하단 [공유] > [홈 화면에 추가]로 앱을 설치한 후 실행하시면 알림을 받을 수 있어요.')}
-          </p>
-        </div>
-      )}
-
-      {/* 알림 종류별 설정 */}
-      <div className="mt-5 border-t border-gray-100 dark:border-stone-800 pt-5">
-        <div className="space-y-3">
-          {/* 1. 생리 시작 2일 전 알림 */}
-          <div
-            className={`flex items-start justify-between gap-3 rounded-2xl border p-3.5 transition ${
-              preferences.periodBefore && isSubscribed
-                ? 'border-primary-200/80 bg-primary-50/40 dark:border-primary-800/80 dark:bg-primary-950/30'
-                : 'border-stone-100 bg-stone-50/60 dark:border-stone-800 dark:bg-stone-850/60 opacity-80'
-            }`}
-          >
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5 font-medium text-gray-900 dark:text-stone-100 text-sm">
-                <span className="shrink-0">🌸</span>
-                <span className="break-keep">{t('생리 시작 2일 전 알림')}</span>
-              </div>
-              <p className="mt-1 text-xs text-gray-600 dark:text-stone-400 break-keep">
-                &ldquo;{t('생리 시작 2일 전이에요. 따뜻한 차 한 잔 어떠세요? 🌸')}&rdquo;
-              </p>
+      <form onSubmit={save} aria-busy={isLoading}>
+        <fieldset disabled={isLoading || blocked || syncFailed} className="mt-4 min-w-0 divide-y divide-[var(--rule)] border-y border-[var(--rule)]">
+          <legend className="sr-only">{t('알림 종류와 시간')}</legend>
+          {reminders.map(({ key, time, title, color }) => (
+            <div key={key} className="reminder-row">
+              <label htmlFor={time} className="flex min-w-0 items-baseline gap-2.5 font-bold">
+                <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />
+                <span className="break-keep">
+                  {t(title)}
+                  {key === 'symptomReminder' && (
+                    <span className="mt-0.5 block text-sm font-normal text-[var(--muted)]">{t('오늘 기록이 없을 때만 알려드려요.')}</span>
+                  )}
+                </span>
+              </label>
+              <input id={time} type="time" required disabled={!values[key]} value={values[time]}
+                onChange={(event) => change({ [time]: event.target.value })} />
+              <button type="button" role="switch" aria-checked={values[key]} aria-label={t(title)}
+                className="reminder-switch" onClick={() => change({ [key]: !values[key], [time]: values[time] || preferences[time] })}>
+                <span aria-hidden="true" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => handleTogglePref('periodBefore')}
-              disabled={!isSubscribed}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out disabled:opacity-40 ${
-                preferences.periodBefore && isSubscribed
-                  ? 'bg-primary-500'
-                  : 'bg-gray-300 dark:bg-stone-700'
-              }`}
-              role="switch"
-              aria-checked={preferences.periodBefore}
-              aria-label={t('생리 시작 2일 전 알림 켜기/끄기')}
-            >
-              <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                  preferences.periodBefore && isSubscribed
-                    ? 'translate-x-5'
-                    : 'translate-x-0'
-                }`}
-              />
+          ))}
+        </fieldset>
+        <div className="mt-4 space-y-2 text-sm text-[var(--muted)]" aria-live="polite">
+          {!times.length ? <p>{t('받을 알림을 하나 이상 선택해 주세요.')}</p> : (
+            <p>{t('같은 날 같은 시간에 겹치는 알림은 한 번에 보내요.')}</p>
+          )}
+          {night && <p className="flex items-start gap-2 font-semibold text-[var(--rose-ink)]">
+            <Moon className="mt-0.5 shrink-0" size={16} aria-hidden="true" />
+            {t('밤 10시부터 아침 7시 사이에도 알림이 울릴 수 있어요.')}
+          </p>}
+          {successMessage && <p className="flex items-center gap-2 font-semibold text-[var(--leaf-ink)]"><Check size={16} aria-hidden="true" />{t(successMessage)}</p>}
+        </div>
+        {error && !blocked && <p role="alert" className="mt-3 flex items-start gap-2 text-sm text-[var(--rose-ink)]">
+          <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{t(error)}
+        </p>}
+        {syncFailed || blocked ? (
+          <button type="button" onClick={() => void init()} className="text-link mt-2 min-h-11">{t('다시 확인')}</button>
+        ) : (
+          <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
+            {dirty && <button type="button" disabled={isLoading} className="min-h-11 px-2 text-sm font-bold text-[var(--muted)] hover:underline"
+              onClick={() => { setDraft(null); clearMessages(); }}>{t('취소')}</button>}
+            <button type="submit" disabled={isLoading || !times.length || (isSubscribed && !dirty)}
+              className="min-h-12 flex-1 rounded-[0.875rem] bg-primary-500 px-5 py-3 font-bold text-white enabled:hover:bg-primary-600 enabled:active:scale-[0.98] disabled:bg-[var(--rule)] disabled:text-[var(--muted)] sm:flex-none">
+              {isLoading ? t('처리 중') : isSubscribed ? t('알림 설정 저장') : t('이 기기에서 알림 켜기')}
             </button>
           </div>
-
-          {/* 2. 가임기 시작 1일 전 알림 */}
-          <div
-            className={`flex items-start justify-between gap-3 rounded-2xl border p-3.5 transition ${
-              preferences.fertileBefore && isSubscribed
-                ? 'border-emerald-200/80 bg-emerald-50/40 dark:border-emerald-800/80 dark:bg-emerald-950/30'
-                : 'border-stone-100 bg-stone-50/60 dark:border-stone-800 dark:bg-stone-850/60 opacity-80'
-            }`}
-          >
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5 font-medium text-gray-900 dark:text-stone-100 text-sm">
-                <span className="shrink-0">🌱</span>
-                <span className="break-keep">{t('가임기 시작 1일 전 알림')}</span>
-              </div>
-              <p className="mt-1 text-xs text-gray-600 dark:text-stone-400 break-keep">
-                &ldquo;{t('내일부터 가임기가 시작돼요 🌱')}&rdquo;
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleTogglePref('fertileBefore')}
-              disabled={!isSubscribed}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out disabled:opacity-40 ${
-                preferences.fertileBefore && isSubscribed
-                  ? 'bg-emerald-500'
-                  : 'bg-gray-300 dark:bg-stone-700'
-              }`}
-              role="switch"
-              aria-checked={preferences.fertileBefore}
-              aria-label={t('가임기 시작 1일 전 알림 켜기/끄기')}
-            >
-              <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                  preferences.fertileBefore && isSubscribed
-                    ? 'translate-x-5'
-                    : 'translate-x-0'
-                }`}
-              />
-            </button>
-          </div>
-
-          {/* 3. 오늘 컨디션 및 증상 기록 리마인더 */}
-          <div
-            className={`flex items-start justify-between gap-3 rounded-2xl border p-3.5 transition ${
-              preferences.symptomReminder && isSubscribed
-                ? 'border-amber-200/80 bg-amber-50/40 dark:border-amber-800/80 dark:bg-amber-950/30'
-                : 'border-stone-100 bg-stone-50/60 dark:border-stone-800 dark:bg-stone-850/60 opacity-80'
-            }`}
-          >
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5 font-medium text-gray-900 dark:text-stone-100 text-sm">
-                <span className="shrink-0">✨</span>
-                <span className="break-keep">{t('컨디션 및 증상 기록 리마인더')}</span>
-              </div>
-              <p className="mt-1 text-xs text-gray-600 dark:text-stone-400 break-keep">
-                &ldquo;{t('오늘 하루 컨디션은 어떠셨나요? 증상을 기록해 보세요 ✨')}&rdquo;
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleTogglePref('symptomReminder')}
-              disabled={!isSubscribed}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out disabled:opacity-40 ${
-                preferences.symptomReminder && isSubscribed
-                  ? 'bg-amber-500'
-                  : 'bg-gray-300 dark:bg-stone-700'
-              }`}
-              role="switch"
-              aria-checked={preferences.symptomReminder}
-              aria-label={t('컨디션 및 증상 기록 리마인더 켜기/끄기')}
-            >
-              <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                  preferences.symptomReminder && isSubscribed
-                    ? 'translate-x-5'
-                    : 'translate-x-0'
-                }`}
-              />
-            </button>
-          </div>
-        </div>
-      </div>
+        )}
+      </form>
     </section>
   );
 }

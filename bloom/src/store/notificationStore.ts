@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import {
   pushApi,
   type PushCycleInfo,
+  type PushPreferences,
 } from '../lib/api';
 import { getAuthToken } from '../lib/token';
 import {
@@ -13,11 +14,7 @@ import {
   registerPushSubscription,
 } from '../lib/push';
 
-export interface NotificationPreferences {
-  periodBefore: boolean;
-  fertileBefore: boolean;
-  symptomReminder: boolean;
-}
+export type NotificationPreferences = Required<PushPreferences>;
 
 export interface NotificationState {
   isSupported: boolean;
@@ -26,17 +23,18 @@ export interface NotificationState {
   endpoint: string | null;
   preferences: NotificationPreferences;
   isLoading: boolean;
+  syncFailed: boolean;
   error: string | null;
   successMessage: string | null;
   bannerDismissed: boolean;
 
   init: () => Promise<void>;
-  enableNotifications: (cycleInfo?: PushCycleInfo) => Promise<boolean>;
+  enableNotifications: (cycleInfo?: PushCycleInfo, preferences?: NotificationPreferences) => Promise<boolean>;
   disableNotifications: () => Promise<boolean>;
   updatePreferences: (
-    prefs: Partial<NotificationPreferences>,
+    prefs: PushPreferences,
     cycleInfo?: PushCycleInfo,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   syncCycle: (cycleInfo: PushCycleInfo) => Promise<void>;
   sendTestPush: (
     type?: 'period' | 'fertile' | 'symptom' | 'custom',
@@ -49,7 +47,22 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
   periodBefore: true,
   fertileBefore: true,
   symptomReminder: true,
+  periodTime: '09:00',
+  fertileTime: '09:00',
+  symptomTime: '20:00',
+  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 };
+
+async function saveSubscription(sub: PushSubscription, cycleInfo?: PushCycleInfo, preferences?: PushPreferences) {
+  const keys = sub.toJSON().keys;
+  if (!keys?.p256dh || !keys.auth) throw new Error('푸시 암호화 키를 가져오지 못했어요.');
+  await pushApi.subscribe({
+    endpoint: sub.endpoint,
+    keys: { p256dh: keys.p256dh, auth: keys.auth },
+    preferences,
+    cycleInfo,
+  });
+}
 
 export const useNotificationStore = create<NotificationState>()(
   persist(
@@ -60,6 +73,7 @@ export const useNotificationStore = create<NotificationState>()(
       endpoint: null,
       preferences: DEFAULT_PREFERENCES,
       isLoading: false,
+      syncFailed: false,
       error: null,
       successMessage: null,
       bannerDismissed: false,
@@ -68,44 +82,36 @@ export const useNotificationStore = create<NotificationState>()(
         const supported = isPushSupported();
         const permission = getNotificationPermission();
 
-        set({ isSupported: supported, permission });
-        if (!supported) return;
-
         const token = getAuthToken();
-        if (!token) {
-          set({ isSubscribed: false, endpoint: null });
-          return;
-        }
+        const check = supported && permission === 'granted' && !!token;
+        set({
+          isSupported: supported, permission, isSubscribed: false, endpoint: null,
+          isLoading: check, syncFailed: false, error: null, successMessage: null,
+        });
+        if (!check) return;
 
         try {
           const sub = await getCurrentPushSubscription();
-          if (sub) {
-            set({ isSubscribed: true, endpoint: sub.endpoint });
-            try {
-              const status = await pushApi.getStatus(sub.endpoint);
-              if (status.subscribed && status.preferences) {
-                set({
-                  preferences: {
-                    periodBefore: status.preferences.periodBefore,
-                    fertileBefore: status.preferences.fertileBefore,
-                    symptomReminder: status.preferences.symptomReminder,
-                  },
-                });
-              }
-            } catch {
-              // 네트워크 오프라인 시 기존 로컬 캐시 설정 유지
-            }
-          } else {
-            // 브라우저에 구독이 없으면 구독 상태를 false로 정합
-            set({ isSubscribed: false, endpoint: null });
+          if (!sub || getAuthToken() !== token) return;
+          const status = await pushApi.getStatus(sub.endpoint);
+          if (getAuthToken() !== token || !status.subscribed) return;
+          const preferences = { ...DEFAULT_PREFERENCES, ...status.preferences };
+          set({ isSubscribed: true, endpoint: sub.endpoint, preferences });
+          if (preferences.timeZone !== DEFAULT_PREFERENCES.timeZone) {
+            const timeZone = DEFAULT_PREFERENCES.timeZone;
+            await saveSubscription(sub, status.cycleInfo, { timeZone });
+            if (getAuthToken() === token) set({ preferences: { ...preferences, timeZone } });
           }
-        } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : String(err);
-          set({ error: msg });
+        } catch {
+          if (getAuthToken() === token) {
+            set({ syncFailed: true, error: '알림 설정을 동기화하지 못했어요. 연결을 확인하고 다시 시도해 주세요.' });
+          }
+        } finally {
+          if (getAuthToken() === token) set({ isLoading: false });
         }
       },
 
-      enableNotifications: async (cycleInfo?: PushCycleInfo) => {
+      enableNotifications: async (cycleInfo, preferences = get().preferences) => {
         const token = getAuthToken();
         if (!token) {
           set({
@@ -149,33 +155,22 @@ export const useNotificationStore = create<NotificationState>()(
             throw new Error('서비스워커 구독을 생성할 수 없어요.');
           }
 
-          const subJson = sub.toJSON();
-          const p256dh = subJson.keys?.p256dh;
-          const auth = subJson.keys?.auth;
-
-          if (!p256dh || !auth) {
-            throw new Error('푸시 암호화 키를 가져오지 못했어요.');
-          }
-
-          // 4. 백엔드에 구독 및 주기 설정 등록
-          const prefs = get().preferences;
-          await pushApi.subscribe({
-            endpoint: sub.endpoint,
-            keys: { p256dh, auth },
-            preferences: prefs,
-            cycleInfo,
-          });
-
+          const next = { ...preferences, timeZone: DEFAULT_PREFERENCES.timeZone };
+          await saveSubscription(sub, cycleInfo, next);
           set({
             isSubscribed: true,
             endpoint: sub.endpoint,
+            preferences: next,
             isLoading: false,
-            successMessage: '알림이 켜졌어요! 주요 시점에 알림을 보내드릴게요 🌸',
+            successMessage: '알림이 켜졌어요.',
           });
           return true;
-        } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : '알림 등록 중 오류가 발생했어요.';
-          set({ isLoading: false, error: msg });
+        } catch {
+          set({
+            isLoading: false,
+            permission: getNotificationPermission(),
+            error: '알림을 켜지 못했어요. 기기와 브라우저의 알림 권한, 인터넷 연결을 확인한 뒤 다시 시도해 주세요.',
+          });
           return false;
         }
       },
@@ -186,16 +181,17 @@ export const useNotificationStore = create<NotificationState>()(
 
         try {
           if (endpoint) {
-            try {
-              await pushApi.unsubscribe(endpoint);
-            } catch {
-              // 서버 통신 오류여도 브라우저 구독은 해제 진행
+            // 서버나 이 브라우저 중 한쪽만 해제돼도 더 이상 전달되지 않는다.
+            const [serverRemoved, browserRemoved] = await Promise.all([
+              pushApi.unsubscribe(endpoint).then(({ ok }) => ok, () => false),
+              getCurrentPushSubscription().then((sub) =>
+                sub?.endpoint === endpoint && sub.unsubscribe().catch(() => false),
+              ),
+            ]);
+            if (!serverRemoved && !browserRemoved) {
+              set({ isLoading: false, error: '알림을 끄지 못했어요. 연결을 확인하고 다시 시도해 주세요.' });
+              return false;
             }
-          }
-
-          const sub = await getCurrentPushSubscription();
-          if (sub) {
-            await sub.unsubscribe();
           }
 
           set({
@@ -205,63 +201,45 @@ export const useNotificationStore = create<NotificationState>()(
             successMessage: '알림이 꺼졌어요.',
           });
           return true;
-        } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : '알림 해제 중 오류가 발생했어요.';
-          set({ isLoading: false, error: msg });
+        } catch {
+          set({ isLoading: false, error: '알림을 끄지 못했어요. 연결을 확인하고 다시 시도해 주세요.' });
           return false;
         }
       },
 
-      updatePreferences: async (
-        prefs: Partial<NotificationPreferences>,
-        cycleInfo?: PushCycleInfo,
-      ) => {
-        const nextPreferences = { ...get().preferences, ...prefs };
-        set({ preferences: nextPreferences, error: null });
-
-        const { isSubscribed, endpoint } = get();
-        if (isSubscribed && endpoint) {
-          try {
-            const sub = await getCurrentPushSubscription();
-            if (sub) {
-              const subJson = sub.toJSON();
-              if (subJson.keys?.p256dh && subJson.keys?.auth) {
-                await pushApi.subscribe({
-                  endpoint,
-                  keys: {
-                    p256dh: subJson.keys.p256dh,
-                    auth: subJson.keys.auth,
-                  },
-                  preferences: nextPreferences,
-                  cycleInfo,
-                });
-              }
-            }
-          } catch {
-            // 오프라인이어도 로컬 설정은 적용 유지
+      updatePreferences: async (prefs, cycleInfo) => {
+        const { preferences, isSubscribed, endpoint, isLoading } = get();
+        if (isLoading) return false;
+        const next = { ...preferences, ...prefs, timeZone: DEFAULT_PREFERENCES.timeZone };
+        if (!isSubscribed) {
+          set({ preferences: next, error: null });
+          return true;
+        }
+        set({ isLoading: true, error: null, successMessage: null });
+        try {
+          const sub = await getCurrentPushSubscription();
+          if (!sub || sub.endpoint !== endpoint) {
+            set({ isSubscribed: false, endpoint: null, error: '구독이 만료됐어요. 알림을 다시 켜 주세요.' });
+            return false;
           }
+          await saveSubscription(sub, cycleInfo, next);
+          set({ preferences: next, successMessage: '알림 설정을 저장했어요.' });
+          return true;
+        } catch {
+          set({ error: '알림 설정을 저장하지 못했어요. 연결을 확인하고 다시 저장해 주세요.' });
+          return false;
+        } finally {
+          set({ isLoading: false });
         }
       },
 
-      syncCycle: async (cycleInfo: PushCycleInfo) => {
-        const { isSubscribed, endpoint, preferences } = get();
+      syncCycle: async (cycleInfo) => {
+        const { isSubscribed, endpoint } = get();
         if (!isSubscribed || !endpoint) return;
-
         try {
           const sub = await getCurrentPushSubscription();
-          if (sub) {
-            const subJson = sub.toJSON();
-            if (subJson.keys?.p256dh && subJson.keys?.auth) {
-              await pushApi.subscribe({
-                endpoint,
-                keys: {
-                  p256dh: subJson.keys.p256dh,
-                  auth: subJson.keys.auth,
-                },
-                preferences,
-                cycleInfo,
-              });
-            }
+          if (sub?.endpoint === endpoint && get().endpoint === endpoint) {
+            await saveSubscription(sub, cycleInfo);
           }
         } catch {
           // 백그라운드 싱크 실패 무시
@@ -351,6 +329,14 @@ export const useNotificationStore = create<NotificationState>()(
     }),
     {
       name: 'bloom-notifications',
+      merge: (stored, current) => {
+        const cache = stored as Partial<NotificationState> | undefined;
+        return {
+          ...current,
+          preferences: { ...DEFAULT_PREFERENCES, ...cache?.preferences, timeZone: DEFAULT_PREFERENCES.timeZone },
+          bannerDismissed: cache?.bannerDismissed ?? false,
+        };
+      },
       partialize: (state) => ({
         preferences: state.preferences,
         bannerDismissed: state.bannerDismissed,

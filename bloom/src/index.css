@@ -117,6 +117,49 @@ main.shell:not(:has(.diary)) { max-width: 52rem; }
   box-shadow: var(--lift);
 }
 .dark .paper { box-shadow: none; }
+.reminder-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: .5rem 1.25rem;
+  padding-block: 1rem;
+}
+.reminder-row input {
+  min-height: 3rem;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 1rem;
+  font-weight: 750;
+  padding: .5rem .75rem;
+  border: 1px solid var(--edge);
+  border-radius: .875rem;
+  background: var(--field);
+  color: var(--ink);
+}
+.reminder-row input:enabled:hover, .reminder-row input:focus { border-color: var(--berry); }
+.reminder-row input:disabled { color: var(--muted); background: var(--ground); }
+.reminder-switch { display: grid; place-items: center; width: 3rem; height: 3rem; }
+.reminder-switch span { width: 3rem; padding: .1875rem; border-radius: 2rem; background: var(--muted); }
+.reminder-switch span::before {
+  content: '';
+  display: block;
+  background: white;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+}
+.reminder-switch[aria-checked=true] span { background: var(--action); }
+.reminder-switch[aria-checked=true] span::before { transform: translateX(1.25rem); }
+.reminder-switch:enabled:hover span { box-shadow: 0 0 0 3px var(--hover); }
+.reminder-switch:disabled { opacity: .55; }
+@media (prefers-reduced-motion: no-preference) {
+  .reminder-switch span::before { transition: transform 160ms ease-out; }
+}
+@media (max-width: 36rem) {
+  .reminder-row { grid-template-columns: minmax(0, 1fr) auto; column-gap: .75rem; padding-block: .75rem; }
+  .reminder-row input { grid-row: 2; justify-self: start; margin-left: 1.25rem; max-width: calc(100% - 1.25rem); }
+  .reminder-switch { grid-area: 1 / 2; }
+}
 .diary {
   display: grid;
   grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
