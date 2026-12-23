@@ -88,8 +88,6 @@ const pages: Record<string, [string, string, string]> = {
   "'{name}' 증상을 삭제했어요.": ["Removed the '{name}' symptom.", '「{name}」の症状を削除しました。', '已删除“{name}”症状。'],
   '최근 증상': ['Recent symptoms', '最近の症状', '近期症状'],
   '아직 기록한 증상이 없어요': ['No symptoms recorded yet', '症状の記録はまだありません', '还没有症状记录'],
-  '위에서 오늘의 증상을 선택하면 여기에 차곡차곡 보여드려요.': ['Select your symptoms above to see them here.', '上で今日の症状を選ぶと、ここに記録が表示されます。', '在上方选择今天的症状后，记录会显示在这里。'],
-  '선택 중': ['Selected', '選択中', '已选中'],
   '{date} {name} 증상 삭제': ['Remove {name} symptom from {date}', '{date}の{name}の症状を削除', '删除 {date} 的{name}症状'],
   '{date} 증상 기록 전체 삭제': ['Delete all symptoms recorded on {date}', '{date}の症状記録をすべて削除', '删除 {date} 的所有症状记录'],
   '최근 5건만 보기': ['Show latest 5 only', '直近5件のみ表示', '只看最近5条'],
