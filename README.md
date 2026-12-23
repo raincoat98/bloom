@@ -296,9 +296,10 @@ bloom-svc/src/
 `PUT /api/symptoms/:id`의 `symptoms` 배열에는 다음 값 중 하나 이상을 중복 없이 넣습니다.
 수정할 때는 해당 날짜에 남길 항목을 모두 보냅니다.
 
-- 몸의 변화: `cramps`, `headache`, `fatigue`, `backache`, `dizziness`, `breast-tenderness`, `swelling`, `skin-trouble`
-- 소화와 수면: `bloating`, `nausea`, `constipation`, `diarrhea`, `cravings`, `appetite-loss`, `insomnia`, `drowsiness`
-- 기분과 활력: `mood-swings`, `anxiety`, `irritability`, `low-mood`, `good`, `energetic`, `happy`, `calm`
+- 몸 상태: `cramps`, `headache`, `fatigue`, `backache`, `dizziness`, `breast-tenderness`, `swelling`, `skin-trouble`
+- 소화: `bloating`, `nausea`, `constipation`, `diarrhea`, `cravings`, `appetite-loss`
+- 수면: `insomnia`, `drowsiness`
+- 기분: `mood-swings`, `anxiety`, `irritability`, `low-mood`, `good`, `energetic`, `happy`, `calm`
 
 데이터 동기화 방식: 로그인 시 주기 기록은 시작일, 증상 기록은 기록일 기준으로 각각
 병합합니다. 서버에 없는 로컬 기록은 자동 업로드되고 저장/삭제는 실시간 반영됩니다.

@@ -286,13 +286,39 @@ main.shell:not(:has(.diary)) { max-width: 52rem; }
 }
 .symptom-date > button:hover, .symptom-date > button:active { background: var(--hover); }
 #symptom-date { scroll-margin-top: 6.5rem; justify-content: center; text-align: center; text-wrap: balance; }
-.symptom-group { min-width: 0; margin-top: 1.25rem; }
-.symptom-group legend { font-weight: 800; margin-bottom: .5rem; }
+.symptom-categories {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  min-width: 0;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--rule);
+}
+.symptom-categories label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  color: var(--muted);
+  font-size: .9375rem;
+  font-weight: 650;
+  text-align: center;
+  cursor: pointer;
+}
+.symptom-categories label:hover { color: var(--berry); }
+.symptom-categories label:has(:checked) {
+  color: var(--berry);
+  font-weight: 800;
+  box-shadow: 0 2px var(--berry);
+}
+.symptom-categories label:has(:focus-visible) { outline: 3px solid var(--berry); outline-offset: 1px; }
+.symptom-selection { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: 1rem; }
 .symptom-grid {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: .375rem;
 }
+.symptom-grid:has(> :last-child:nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .symptom-grid button {
   display: flex;
   position: relative;
@@ -305,7 +331,7 @@ main.shell:not(:has(.diary)) { max-width: 52rem; }
   border: 1px solid transparent;
   border-radius: .875rem;
   font-size: .875rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.3;
   word-break: keep-all;
   scroll-margin-block: 1rem 5rem;
@@ -330,28 +356,38 @@ main.shell:not(:has(.diary)) { max-width: 52rem; }
 .symptom-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 1rem;
-  margin-top: 1.25rem;
-  border-top: 1px solid var(--rule);
-  padding-top: 1rem;
+  margin-top: 1rem;
   background: var(--paper);
 }
-.symptom-actions > span { margin-right: auto; }
 .symptom-actions .save-cycle { min-width: 12rem; padding: .5rem 1rem; }
 .symptom-actions .save-cycle:disabled { background: var(--rule); color: var(--muted); transform: none; }
-.symptom-log-date, .symptom-tag { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; }
-.symptom-log-date { font-weight: 750; text-align: left; }
-.symptom-log-date:hover time { text-decoration: underline; }
-.symptom-log-date span { color: var(--berry); font-size: .8125rem; }
-.symptom-logs .reset-link { min-width: 2.75rem; min-height: 2.75rem; }
+.symptom-log-edit {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  text-align: left;
+}
+.symptom-log-edit time { font-weight: 700; }
+.symptom-log-edit:hover time { text-decoration: underline; }
+.symptom-logs .reset-link { min-height: 2.75rem; }
 .symptom-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  min-height: 2.75rem;
   padding: .375rem .75rem;
   background: var(--ground);
   border-radius: .875rem;
-  font-weight: 650;
+  font-weight: 600;
   font-size: .875rem;
 }
-.symptom-tag svg:last-child { color: var(--muted); }
+.symptom-tag svg { color: var(--muted); }
 .symptom-tag:hover { background: var(--hover); color: var(--berry); }
 
 html:has(.sheet-dialog[open]) { overflow-y: hidden; }
@@ -652,6 +688,7 @@ html:has(.sheet-dialog[open]) { overflow-y: hidden; }
   .paper, .forecast { border-radius: 1.25rem; }
   .symptom-date { gap: .125rem; margin-block: .5rem .875rem; }
   #symptom-date { padding-inline: .375rem; font-size: .9375rem; }
+  .symptom-categories label { font-size: .875rem; }
   .symptom-grid { gap: .25rem; }
   .symptom-grid button { font-size: .8125rem; }
   .symptom-actions { gap: .5rem; }

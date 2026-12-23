@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Pencil, Trash2, X } from 'lucide-react';
 import DeleteConfirmModal from '../components/DeleteConfirmModal';
 import SheetDialog from '../components/SheetDialog';
-import SymptomEmoji from '../components/SymptomEmoji';
 import SymptomTracker from '../components/SymptomTracker';
 import { SYMPTOM_BY_ID, type SymptomId } from '../data/symptoms';
 import { useI18n } from '../i18n';
@@ -22,6 +21,7 @@ export default function SymptomsPage() {
   const removeLog = useSymptomStore((state) => state.removeLog);
   const removeSymptomFromLog = useSymptomStore((state) => state.removeSymptomFromLog);
   const [showAll, setShowAll] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notice, setNotice] = useState('');
   const recent = showAll ? logs : logs.slice(0, 5);
@@ -36,6 +36,7 @@ export default function SymptomsPage() {
   function editDate(date: string, focus = false) {
     if (date !== logDate) setLogDate(date);
     setNotice('');
+    setExpanded(null);
     setDialog(null);
     if (focus) {
       const trigger = document.getElementById('symptom-date');
@@ -77,46 +78,50 @@ export default function SymptomsPage() {
           </span>
         </div>
         {!recent.length ? (
-          <div className="py-6 text-center">
-            <img src="/favicon.svg" width="60" height="60" alt="" className="mx-auto mb-3" />
-            <p className="font-bold">{t('아직 기록한 증상이 없어요')}</p>
-            <p className="mt-1 text-sm text-[var(--muted)]">{t('위에서 오늘의 증상을 선택하면 여기에 차곡차곡 보여드려요.')}</p>
-          </div>
+          <p className="mt-3 text-sm text-[var(--muted)]">{t('아직 기록한 증상이 없어요')}</p>
         ) : (
           <ul className="mt-2 divide-y divide-[var(--rule)]">
             {recent.map((entry) => {
               const date = dates.format(parseLocalDate(entry.logDate));
-              const active = entry.logDate === logDate;
+              const open = entry.id === expanded;
               return (
                 <li key={entry.id} className="py-3 last:pb-0">
-                  <div className="flex flex-wrap items-center justify-between gap-x-2">
-                    <button type="button" className="symptom-log-date" onClick={() => requestDate(entry.logDate, true)}>
-                      <time dateTime={entry.logDate}>{date}</time>
-                      {active && <span>{t('선택 중')}</span>}
+                  <div className="flex items-center gap-2">
+                    <button type="button" className="symptom-log-edit" onClick={() => requestDate(entry.logDate, true)}
+                      aria-label={t('{date} 증상 기록 수정', { date })}>
+                      <span className="min-w-0">
+                        <time dateTime={entry.logDate}>{date}</time>
+                        {!open && (
+                          <span className="mt-1 block truncate text-sm text-[var(--muted)]">
+                            {entry.symptoms.map((id) => t(SYMPTOM_BY_ID[id].label)).join(language === 'ja' || language === 'zh' ? '、' : ', ')}
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-link shrink-0"><Pencil size={15} aria-hidden="true" />{t('수정')}</span>
                     </button>
-                    <div className="ml-auto flex items-center gap-3">
-                      <button type="button" className="text-link" aria-label={t('{date} 증상 기록 수정', { date })}
-                        onClick={() => requestDate(entry.logDate, true)}>
-                        <Pencil size={16} aria-hidden="true" />{t('수정')}
-                      </button>
-                      <button type="button" className="reset-link justify-center" aria-label={t('{date} 증상 기록 전체 삭제', { date })}
+                    <button type="button" className="sheet-close" aria-expanded={open}
+                      aria-label={t('{date} 기록 상세', { date })} onClick={() => setExpanded(open ? null : entry.id)}>
+                      {open ? <ChevronUp size={19} /> : <ChevronDown size={19} />}
+                    </button>
+                  </div>
+                  {open && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {entry.symptoms.map((id) => {
+                        const name = t(SYMPTOM_BY_ID[id].label);
+                        return (
+                          <button key={id} type="button" className="symptom-tag"
+                            aria-label={t('{date} {name} 증상 삭제', { date, name })}
+                            onClick={() => setDialog({ type: 'delete', entry, symptom: id })}>
+                            {name}<X size={14} aria-hidden="true" />
+                          </button>
+                        );
+                      })}
+                      <button type="button" className="reset-link ml-auto" aria-label={t('{date} 증상 기록 전체 삭제', { date })}
                         onClick={() => setDialog({ type: 'delete', entry })}>
-                        <Trash2 size={16} aria-hidden="true" />
+                        <Trash2 size={15} aria-hidden="true" />{t('기록 삭제')}
                       </button>
                     </div>
-                  </div>
-                  <div className="mt-1 flex flex-wrap gap-2">
-                    {entry.symptoms.map((id) => {
-                      const name = t(SYMPTOM_BY_ID[id].label);
-                      return (
-                        <button key={id} type="button" className="symptom-tag"
-                          aria-label={t('{date} {name} 증상 삭제', { date, name })}
-                          onClick={() => setDialog({ type: 'delete', entry, symptom: id })}>
-                          <SymptomEmoji symptom={id} className="h-5 w-5" />{name}<X size={14} aria-hidden="true" />
-                        </button>
-                      );
-                    })}
-                  </div>
+                  )}
                 </li>
               );
             })}
