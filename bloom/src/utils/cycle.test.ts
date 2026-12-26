@@ -45,6 +45,24 @@ describe('cycle calculations and date logic', () => {
       expect(formatShortDate(pred.fertileWindowEnd)).toBe('10월 17일');
     });
 
+    it.each([
+      ['2026-10-09', '여포기', false],
+      ['2026-10-10', '여포기', true],
+      ['2026-10-14', '여포기', true],
+      ['2026-10-15', '배란기', true],
+      ['2026-10-16', '황체기', true],
+      ['2026-10-17', '황체기', true],
+      ['2026-10-18', '황체기', false],
+    ])('keeps the cycle phase separate from the fertile window on %s', (date, phase, isFertile) => {
+      const prediction = calculateCycle(lastPeriod, cycleLength, periodLength, parseLocalDate(date));
+      expect(prediction).toMatchObject({ currentPhase: phase, isFertile });
+    });
+
+    it('keeps the period phase when a shorter cycle overlaps the fertile window', () => {
+      const prediction = calculateCycle(lastPeriod, 21, 7, parseLocalDate('2026-10-07'));
+      expect(prediction).toMatchObject({ currentPhase: '생리 중', isFertile: true });
+    });
+
     it('correctly tracks the middle and end of period phase', () => {
       // 10월 5일: 5일차 (생리 기간의 마지막 날)
       const day5 = parseLocalDate('2026-10-05');

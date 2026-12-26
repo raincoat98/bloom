@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { FluentEmojiComponent } from '@fluentui-emoji/react';
 import ChocolateBar from '@fluentui-emoji/react/modern/chocolate-bar';
 import ForkAndKnifeWithPlate from '@fluentui-emoji/react/modern/fork-and-knife-with-plate';
@@ -9,9 +9,8 @@ import Pill from '@fluentui-emoji/react/modern/pill';
 import SparklingHeart from '@fluentui-emoji/react/modern/sparkling-heart';
 import Sparkles from '@fluentui-emoji/react/modern/sparkles';
 import { ChevronDown, HeartHandshake } from 'lucide-react';
-import { useCycleStore } from '../store/cycleStore';
 import { useI18n } from '../i18n';
-import { calculateCycle } from '../utils/cycle';
+import type { CyclePrediction } from '../utils/cycle';
 import {
   phaseGuides,
   periodSupplies,
@@ -32,18 +31,21 @@ const SUPPLY_ICONS: Record<string, FluentEmojiComponent> = {
   '허브차 (생강차, 카모마일)': HotBeverage,
 };
 
-export default function PhaseGuide() {
+export default function PhaseGuide({ prediction }: { prediction: CyclePrediction }) {
   const { t } = useI18n();
-  const { lastPeriodDate, cycleLength, periodLength } = useCycleStore();
   const [isExpanded, setIsExpanded] = useState(false);
-
-  const phase = useMemo(
-    () =>
-      calculateCycle(lastPeriodDate, cycleLength, periodLength).currentPhase,
-    [lastPeriodDate, cycleLength, periodLength],
-  );
+  const { currentPhase: phase, isFertile, notStartedYet } = prediction;
+  if (notStartedYet) {
+    return (
+      <section className="paper care">
+        <strong className="text-lg font-extrabold">{t('오늘의 케어')}</strong>
+        <p className="mt-1 text-sm text-gray-600 dark:text-stone-300">{t('시작 전')}</p>
+      </section>
+    );
+  }
 
   const guide = phaseGuides[phase];
+  const title = phase === '여포기' && isFertile ? '가임기' : guide.title;
   const showSupplies = Boolean(suppliesPhases[phase]);
 
   return (
@@ -60,7 +62,7 @@ export default function PhaseGuide() {
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <strong className="text-lg font-extrabold">{t('오늘의 케어')}</strong>
-            <span className="text-sm font-bold text-primary-600 dark:text-primary-300">{t(guide.title)}</span>
+            <span className="text-sm font-bold text-primary-600 dark:text-primary-300">{t(title)}</span>
           </span>
           <span className="mt-1 block break-keep text-sm leading-relaxed text-gray-600 dark:text-stone-300">
             {guide.summary.map((line) => t(line)).join(' ')}

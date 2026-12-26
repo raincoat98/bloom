@@ -53,7 +53,7 @@ export const phaseGuides: Record<Phase, PhaseGuide> = {
       '따뜻한 온열팩이나 음료를 챙겨주고, 편안히 쉴 수 있게 배려해 주세요.',
   },
   여포기: {
-    title: '가임기',
+    title: '여포기',
     emoji: '🌱',
     summary: [
       '에스트로겐이 분비되며 컨디션과 활력이 차오르는 시기예요.',
@@ -77,12 +77,9 @@ export const phaseGuides: Record<Phase, PhaseGuide> = {
       '활력이 넘치는 시기예요. 야외 데이트나 운동 등 활동적인 시간을 함께해 보세요.',
   },
   배란기: {
-    title: '배란일',
+    title: '배란 예정일',
     emoji: '🥚',
-    summary: [
-      '난자가 배출되어 임신 확률이 가장 높은 시기예요.',
-      '체온이 약간 오르거나 가벼운 배란통이 있을 수 있어요.',
-    ],
+    summary: ['배란 예정일 전후로 임신 가능성이 높아지는 시기예요.'],
     foods: [
       '달걀·닭가슴살',
       '연어 구이',
@@ -100,7 +97,7 @@ export const phaseGuides: Record<Phase, PhaseGuide> = {
       '임신 계획에 맞춰 교감하고, 배란통이 있다면 따뜻하게 살펴주세요.',
   },
   황체기: {
-    title: '생리전 증후군',
+    title: '황체기',
     emoji: '🌙',
     summary: [
       '프로게스테론 영향으로 붓기나 감정 기복이 나타날 수 있어요.',

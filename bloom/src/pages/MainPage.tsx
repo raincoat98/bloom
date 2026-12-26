@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { addDays, startOfDay } from 'date-fns';
 import { useMobile } from '../hooks/useMobile';
 import { useI18n } from '../i18n';
 import SheetDialog from '../components/SheetDialog';
@@ -14,6 +15,19 @@ export default function MainPage() {
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState('');
+  const [today, setToday] = useState(() => new Date());
+  useEffect(() => {
+    const midnight = startOfDay(addDays(today, 1)).getTime();
+    const timer = window.setTimeout(() => setToday(new Date()), midnight - Date.now());
+    function resume() {
+      if (document.visibilityState === 'visible') setToday(new Date());
+    }
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', resume);
+    };
+  }, [today]);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(''), 2200);
@@ -22,7 +36,7 @@ export default function MainPage() {
   const lastPeriodDate = useCycleStore((state) => state.lastPeriodDate);
   const cycleLength = useCycleStore((state) => state.cycleLength);
   const periodLength = useCycleStore((state) => state.periodLength);
-  const prediction = calculateCycle(lastPeriodDate, cycleLength, periodLength);
+  const prediction = calculateCycle(lastPeriodDate, cycleLength, periodLength, today);
 
   function finishEditing(message = '') {
     setEditing(false);
@@ -42,7 +56,7 @@ export default function MainPage() {
         </SheetDialog>
       ) : !mobile && <InputForm />}
       {notice && <div role="status" className="app-toast">{t(notice)}</div>}
-      <PhaseGuide />
+      <PhaseGuide prediction={prediction} />
     </div>
   );
 }

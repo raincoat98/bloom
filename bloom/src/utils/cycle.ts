@@ -7,6 +7,7 @@ export interface CyclePrediction {
   ovulationDate: Date;
   fertileWindowStart: Date;
   fertileWindowEnd: Date;
+  isFertile: boolean;
   daysUntilNextPeriod: number;
   daysUntilOvulation: number;
   currentPhase: '생리 중' | '여포기' | '배란기' | '황체기';
@@ -176,6 +177,7 @@ export function calculateCycle(
       ovulationDate,
       fertileWindowStart,
       fertileWindowEnd,
+      isFertile: today >= fertileWindowStart && today <= fertileWindowEnd,
       daysUntilNextPeriod,
       daysUntilOvulation,
       currentPhase: '황체기',
@@ -202,9 +204,9 @@ export function calculateCycle(
   let currentPhase: CyclePrediction['currentPhase'];
   if (cycleDay <= periodLength) {
     currentPhase = '생리 중';
-  } else if (today >= fertileWindowStart && today <= fertileWindowEnd) {
+  } else if (daysUntilOvulation === 0) {
     currentPhase = '배란기';
-  } else if (cycleDay < cycleLength - 14) {
+  } else if (daysUntilOvulation > 0) {
     currentPhase = '여포기';
   } else {
     currentPhase = '황체기';
@@ -216,6 +218,7 @@ export function calculateCycle(
     ovulationDate,
     fertileWindowStart,
     fertileWindowEnd,
+    isFertile: today >= fertileWindowStart && today <= fertileWindowEnd,
     daysUntilNextPeriod,
     daysUntilOvulation,
     currentPhase,
